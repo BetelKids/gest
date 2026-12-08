@@ -171,7 +171,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
     <div id="ses-banner"></div>
 
     <div class="card" id="quick-card">
-      <h2 style="margin-bottom:4px">Produse frecvente</h2>
+      <div class="row" style="align-items:center;margin-bottom:4px"><h2 style="margin:0">Produse frecvente <small class="muted" id="myp-tag"></small></h2><button class="btn sm ghost fit" onclick="openPresetEditor()">✎ Lista mea</button></div>
       <p class="muted" style="margin:0 0 10px">O atingere = 1 bucată în sacoșă. Gramaj diferit? Atinge linia din sacoșă și corectează.</p>
       <div id="presets" class="pgrid"></div>
     </div>
@@ -201,6 +201,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       </div>
       <div id="f-calc" class="calc muted">Alege categoria și ambalajul.</div>
       <button class="btn pri big" id="btn-review" disabled onclick="addFormToBag()">+ Adaugă în sacoșă</button>
+      <button class="btn ghost big" id="btn-tomylist" disabled onclick="addFormToMyList()" style="margin-top:8px">☆ Salvează în lista mea de produse</button>
       </div>
     </div>
 
@@ -223,6 +224,15 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       <div class="info" id="bag-info">Sacoșă goală</div>
       <button class="btn pri fit" id="btn-bag-save" onclick="saveBag()" disabled>✓ Salvează</button>
     </div>
+  </section>
+
+  <!-- ===================== LISTA PERSONALĂ DE PRODUSE ===================== -->
+  <section class="scr" id="scr-presets">
+    <div class="row" style="align-items:center"><h1>Lista mea de produse</h1><button class="btn sm ghost fit" onclick="closePresetEditor()">← Înapoi</button></div>
+    <p class="muted">Lista este doar a ta (<b id="pe-who"></b>). Ceilalți voluntari nu o văd și nu o pot schimba, iar modificările tale nu le afectează pe ale lor. Maximum 24 de produse.</p>
+    <div class="card"><ul class="list" id="pe-list"></ul>
+      <button class="btn big ghost" id="pe-add" onclick="editPreset(-1)">+ Produs nou</button></div>
+    <div class="row"><button class="btn ghost" onclick="resetPresets()">Revino la lista standard</button><button class="btn pri" id="pe-save" onclick="savePresets()">Salvează lista</button></div>
   </section>
 
   <!-- ===================== STAFF LOGIN ===================== -->
@@ -459,7 +469,7 @@ async function init() {
   flushQueue();
 }
 // Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
-const MIN_API_VERSION = '1.2.0';
+const MIN_API_VERSION = '1.3.0';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
 let API_OK = true, BOOT_STALE = '';
 // Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
@@ -615,6 +625,7 @@ function calc() {
   el.className = 'calc ' + (r.ok ? 'good' : (r.neutral ? 'muted' : 'bad'));
   el.innerHTML = r.ok ? `${esc(r.c.name)} · ${esc(r.p.name)}<br><b>${esc(calcText(r))}</b>${r.large ? '<br>⚠ Cantitate mare — vei confirma suplimentar.' : ''}` : esc(r.msg);
   $('#btn-review').disabled = !r.ok || !sessionWritable() || !API_OK;
+  $('#btn-tomylist').disabled = !r.ok || !API_OK;
   return r;
 }
 function sessionWritable() {
@@ -665,15 +676,15 @@ function addLine(l) {
   const bar = $('#bagbar'); bar.classList.remove('pulse'); void bar.offsetWidth; bar.classList.add('pulse');
 }
 function tapPreset(id) {
-  const p = (BOOT.presets || []).find(x => x.id === id); if (!p) return;
+  const p = activePresets().find(x => x.id === id); if (!p) return;
   addLine({ preset_id: p.id, label: p.label, category_id: p.category_id, pack_id: p.pack_id, measure: p.measure, unit_qty: p.unit_qty, units_per_pack: p.units_per_pack, count: 1 });
 }
 function renderPresets() {
-  const list = (BOOT && BOOT.presets) || [];
-  $('#quick-card').classList.toggle('hidden', !list.length);
+  const list = activePresets();
+  $('#myp-tag').textContent = myListActive() && MYP.custom ? '· lista mea' : '';
   const counts = {};
   bagForSession().lines.forEach(l => { if (l.preset_id && !l.label_edited) counts[l.preset_id] = (counts[l.preset_id] || 0) + l.count; });
-  $('#presets').innerHTML = list.map(p => { const c = cat(p.category_id); return `<button type="button" class="pbtn ${counts[p.id] ? 'in' : ''}" data-p="${esc(p.id)}">${esc(p.label)}<small>${esc(c ? c.name : '')}</small>${counts[p.id] ? `<span class="badge">${counts[p.id]}</span>` : ''}</button>`; }).join('');
+  $('#presets').innerHTML = (list.length ? '' : '<p class="muted" style="grid-column:1/-1">Lista ta e goală. Apasă „✎ Lista mea” ca să adaugi produse.</p>') + list.map(p => { const c = cat(p.category_id); return `<button type="button" class="pbtn ${counts[p.id] ? 'in' : ''}" data-p="${esc(p.id)}">${esc(p.label)}<small>${esc(c ? c.name : '')}</small>${counts[p.id] ? `<span class="badge">${counts[p.id]}</span>` : ''}</button>`; }).join('');
   $('#presets').querySelectorAll('button').forEach(btn => btn.onclick = () => tapPreset(btn.dataset.p));
 }
 function renderBag() {
@@ -769,11 +780,137 @@ async function saveBag() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* ====================================== LISTA PERSONALĂ DE PRODUSE FRECVENTE === */
+// Lista standard vine din foaia Presets (doar organizatorii o modifică). Lista personală e pe server,
+// legată de ID-ul din accesul semnat — fiecare utilizator își vede și își modifică doar lista lui.
+let MYP = LS.get('bpa_myp_v1', null), EDIT = null, EDIT_DIRTY = false;
+const myVid = () => (S.me && S.me.volunteer_id) || '';
+const myListActive = () => !!(MYP && MYP.vid && MYP.vid === myVid());
+function activePresets() { return myListActive() ? MYP.presets : ((BOOT && BOOT.presets) || []); }
+async function loadMyPresets() {
+  if (!S.token || !myVid()) return;
+  try { const d = await api('myPresets'); MYP = Object.assign({ vid: myVid() }, d); LS.set('bpa_myp_v1', MYP); renderPresets(); }
+  catch (e) { /* offline: rămâne lista din memoria telefonului sau cea standard */ }
+}
+function presetDetail(p) {
+  const c = cat(p.category_id), pk = pack(p.pack_id);
+  return (c ? c.name : p.category_id) + ' · ' + (pk ? pk.name : p.pack_id) + (p.measure !== 'PIECE' ? ' · ' + fmtUnit(p.unit_qty, p.measure) : '') + (p.units_per_pack > 1 ? ' × ' + p.units_per_pack + ' buc/bax' : '');
+}
+function openPresetEditor() {
+  if (!API_OK) return toast('Serverul are o versiune veche — vezi mesajul roșu de sus.', 'err');
+  EDIT = activePresets().map(p => Object.assign({}, p)); EDIT_DIRTY = false;
+  $('#pe-who').textContent = (S.me && S.me.display_name ? S.me.display_name + ', ' : '') + myVid();
+  renderPresetEditor(); show('scr-presets');
+}
+function renderPresetEditor() {
+  $('#pe-list').innerHTML = EDIT.length ? EDIT.map((p, i) => `<li><div class="main" onclick="editPreset(${i})" style="cursor:pointer"><b>${esc(p.label)}</b><div class="sub">${esc(presetDetail(p))} ✎</div></div>
+    <button class="qbtn" onclick="movePreset(${i},-1)" ${i ? '' : 'disabled'}>↑</button><button class="qbtn" onclick="movePreset(${i},1)" ${i < EDIT.length - 1 ? '' : 'disabled'}>↓</button><button class="qbtn" onclick="removePreset(${i})" style="color:var(--err)">✕</button></li>`).join('')
+    : '<li class="muted">Niciun produs. Adaugă cu „+ Produs nou”.</li>';
+  $('#pe-add').disabled = EDIT.length >= 24;
+  $('#pe-save').textContent = EDIT_DIRTY ? 'Salvează lista •' : 'Salvează lista';
+}
+function movePreset(i, d) { const j = i + d; if (j < 0 || j >= EDIT.length) return; [EDIT[i], EDIT[j]] = [EDIT[j], EDIT[i]]; EDIT_DIRTY = true; renderPresetEditor(); }
+function removePreset(i) { EDIT.splice(i, 1); EDIT_DIRTY = true; renderPresetEditor(); }
+async function editPreset(i) {
+  const isNew = i < 0;
+  const p = isNew ? { label: '', category_id: (BOOT.categories[0] || {}).id, pack_id: '', measure: '', unit_qty: '', units_per_pack: 1 } : Object.assign({}, EDIT[i]);
+  const unitOpts = c => { const o = []; c.allowed.forEach(m => { if (m === 'PIECE') o.push(['PIECE', 1, 'bucăți']); else MEAS_UNITS[m].forEach((u, k) => o.push([m, k ? 1000 : 1, u])); }); return o; };
+  const pr = modal(isNew ? 'Produs nou în lista mea' : 'Modifică produsul', `
+    <label>Denumire pe buton (ex. „Ulei 1 L”)</label><input id="pe-l" maxlength="40" value="${esc(p.label)}">
+    <label>Categoria</label><select id="pe-c">${BOOT.categories.map(c => `<option value="${esc(c.id)}" ${c.id === p.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <label>Ambalaj</label><select id="pe-p"></select>
+    <div class="row"><div id="pe-vw"><label>Gramaj / volum pe bucată</label><input id="pe-v" inputmode="decimal"></div><div style="flex:0 0 110px"><label>Unitate</label><select id="pe-u"></select></div></div>
+    <div id="pe-bw" class="hidden"><label>Bucăți într-un bax</label><input id="pe-b" inputmode="numeric" value="${p.units_per_pack > 1 ? p.units_per_pack : ''}"></div>
+    <p class="muted" id="pe-err" style="color:var(--err)"></p>`,
+    [{ label: 'Renunț', value: 0 }, { label: isNew ? 'Adaugă' : 'OK', value: 1, cls: 'pri',
+      validate: bx => { const r = readForm(); if (r.err) { bx.querySelector('#pe-err').textContent = r.err; return false; } return true; },
+      collect: () => readForm().p }]);
+  const bx = $('#modal-box'), cS = bx.querySelector('#pe-c'), pS = bx.querySelector('#pe-p'), uS = bx.querySelector('#pe-u'), vI = bx.querySelector('#pe-v');
+  function fillPacks() {
+    const c = cat(cS.value);
+    const packs = BOOT.packaging.filter(k => k.categories[0] === '*' || k.categories.indexOf(c.id) >= 0);
+    pS.innerHTML = packs.map(k => `<option value="${esc(k.id)}" ${k.id === p.pack_id ? 'selected' : ''}>${esc(k.name)}</option>`).join('');
+    const opts = unitOpts(c), m = c.allowed.indexOf(p.measure) >= 0 ? p.measure : c.measure;
+    const big = m !== 'PIECE' && p.unit_qty >= 1000 && p.unit_qty % 100 === 0;
+    uS.innerHTML = opts.map(([om, f, u], k) => `<option value="${k}" ${om === m && (f === 1000) === big ? 'selected' : ''}>${u}</option>`).join('');
+    if (p.unit_qty && m === p.measure) vI.value = String(big ? p.unit_qty / 1000 : p.unit_qty);
+    syncVis();
+  }
+  function syncVis() {
+    const o = unitOpts(cat(cS.value))[+uS.value] || ['MASS', 1];
+    bx.querySelector('#pe-vw').classList.toggle('hidden', o[0] === 'PIECE');
+    const pk = pack(pS.value); bx.querySelector('#pe-bw').classList.toggle('hidden', !(pk && pk.is_multi));
+  }
+  function readForm() {
+    const c = cat(cS.value), pk = pack(pS.value), o = unitOpts(c)[+uS.value];
+    if (!c || !pk || !o) return { err: 'Alege categoria, ambalajul și unitatea.' };
+    const measure = o[0], unit = measure === 'PIECE' ? 1 : r3(parseNum(vI.value) * o[1]);
+    const upp = pk.is_multi ? parseInt(bx.querySelector('#pe-b').value, 10) : 1;
+    const np = { id: p.id, category_id: c.id, pack_id: pk.id, measure, unit_qty: unit, units_per_pack: upp, count: 1 };
+    if (measure !== 'PIECE' && !(unit > 0)) return { err: 'Introdu gramajul / volumul.' };
+    if (pk.is_multi && !(upp >= 2 && upp <= 200)) return { err: 'Bucăți în bax: 2–200.' };
+    const lc = lineCalc(np); if (lc.err) return { err: lc.err };
+    let label = bx.querySelector('#pe-l').value.trim();
+    if (!label) label = (measure === 'PIECE' ? c.name : pk.name + ' ' + fmtUnit(unit, measure));
+    if (label.length < 2) return { err: 'Denumirea e prea scurtă.' };
+    np.label = label.slice(0, 40); delete np.count;
+    return { p: np };
+  }
+  cS.onchange = () => { p.pack_id = ''; p.measure = ''; p.unit_qty = ''; vI.value = ''; fillPacks(); };
+  pS.onchange = () => { const pk = pack(pS.value), c = cat(cS.value); if (pk && pk.default_measure && c.allowed.indexOf(pk.default_measure) >= 0) { p.measure = pk.default_measure; p.pack_id = pk.id; fillPacks(); } else syncVis(); };
+  uS.onchange = syncVis;
+  fillPacks();
+  const r = await pr;
+  if (!r.value) return;
+  if (isNew) EDIT.push(r.data); else EDIT[i] = r.data;
+  EDIT_DIRTY = true; renderPresetEditor();
+}
+async function savePresets() {
+  try {
+    const d = await busy($('#pe-save'), () => api('saveMyPresets', { presets: EDIT.map(p => ({ id: p.id, label: p.label, category_id: p.category_id, pack_id: p.pack_id, measure: p.measure, unit_qty: p.unit_qty, units_per_pack: p.units_per_pack })) }));
+    MYP = Object.assign({ vid: myVid() }, d); LS.set('bpa_myp_v1', MYP); EDIT_DIRTY = false;
+    toast('Lista ta a fost salvată ✓', 'ok'); show('scr-entry'); renderBag();
+  } catch (e) { handleErr(e); }
+}
+async function resetPresets() {
+  const r = await modal('Revii la lista standard?', '<p>Lista ta personală se șterge și vei folosi lista stabilită de organizatori.</p>', [{ label: 'Nu', value: 0 }, { label: 'Da, revin', value: 1, cls: 'warn' }]);
+  if (!r.value) return;
+  try {
+    const d = await api('saveMyPresets', { reset: true });
+    MYP = Object.assign({ vid: myVid() }, d); LS.set('bpa_myp_v1', MYP);
+    EDIT = MYP.presets.map(p => Object.assign({}, p)); EDIT_DIRTY = false; renderPresetEditor(); toast('Folosești lista standard.', 'ok');
+  } catch (e) { handleErr(e); }
+}
+async function closePresetEditor() {
+  if (EDIT_DIRTY) {
+    const r = await modal('Modificări nesalvate', '<p>Ieși fără să salvezi lista?</p>', [{ label: 'Rămân', value: 0, cls: 'pri' }, { label: 'Ies', value: 1 }]);
+    if (!r.value) return;
+  }
+  show('scr-entry'); renderBag();
+}
+// din formularul „Alt produs”: produsul curent devine buton în lista personală
+async function addFormToMyList() {
+  const r = calc(); if (!r.ok) return;
+  const base = activePresets();
+  if (base.length >= 24) return toast('Lista ta are deja 24 de produse. Șterge unul din „✎ Lista mea”.', 'warn');
+  const def = r.m === 'PIECE' ? r.c.name : r.p.name + ' ' + fmtUnit(r.unit, r.m);
+  const m = await modal('Salvează în lista mea', `<label>Denumire pe buton</label><input id="ml-l" maxlength="40" value="${esc(def)}"><p class="muted">${esc(r.c.name)} · ${esc(r.p.name)}${r.m !== 'PIECE' ? ' · ' + esc(fmtUnit(r.unit, r.m)) : ''}</p>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Salvează', value: 1, cls: 'pri', collect: bx => bx.querySelector('#ml-l').value.trim() || def }]);
+  if (!m.value) return;
+  const list = base.map(p => ({ id: p.id, label: p.label, category_id: p.category_id, pack_id: p.pack_id, measure: p.measure, unit_qty: p.unit_qty, units_per_pack: p.units_per_pack }))
+    .concat([{ label: m.data.slice(0, 40), category_id: r.c.id, pack_id: r.p.id, measure: r.m, unit_qty: r.unit, units_per_pack: r.upp }]);
+  try {
+    const d = await api('saveMyPresets', { presets: list });
+    MYP = Object.assign({ vid: myVid() }, d); LS.set('bpa_myp_v1', MYP); renderPresets();
+    toast('„' + m.data + '” a fost adăugat în lista ta ✓', 'ok');
+  } catch (e) { handleErr(e); }
+}
+
 /* ======================================================= REZUMAT TURĂ === */
 async function goEntry() {
   if (!BOOT) { toast('Configurarea nu e încărcată. Verifică conexiunea.', 'err'); }
   $('#btn-entry-back').textContent = S.lvl === 'VOL' ? 'Ieși din tură' : '← Înapoi la magazin';
-  show('scr-entry'); renderCats(); renderBag(); renderSummary(); await refreshSummary();
+  show('scr-entry'); renderCats(); renderBag(); renderSummary(); loadMyPresets(); await refreshSummary();
 }
 async function refreshSummary(manual) {
   const sid = curSid(); if (!sid || !S.token) return;
@@ -802,7 +939,7 @@ function renderSummary() {
     if (s.status === 'FROZEN') ban = `<div class="banner warn">Tura a fost închisă (PV ${esc(s.pv_number)}). Nu se mai pot adăuga donații.${S.lvl === 'VOL' ? '<br><button class="btn pri" style="margin-top:8px" onclick="logout()">Intră în tura următoare</button>' : ''}</div>`;
     else if (s.status === 'REOPENED_AUDIT') ban = `<div class="banner warn">Sesiune redeschisă pentru audit — modificări doar de către administrator.</div>`;
     $('#ses-banner').innerHTML = ban;
-    ['#entry-form', '#quick-card', '#bag-card', '#bagbar'].forEach(id => $(id).classList.toggle('hidden', s.status === 'FROZEN' || (id === '#quick-card' && !((BOOT && BOOT.presets) || []).length)));
+    ['#entry-form', '#quick-card', '#bag-card', '#bagbar'].forEach(id => $(id).classList.toggle('hidden', s.status === 'FROZEN'));
   }
   const agg = SUMMARY ? SUMMARY.agg : { cats: {}, active: 0, voided: 0, recent: [] };
   const pendBy = {};
