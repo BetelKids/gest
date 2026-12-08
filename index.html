@@ -404,8 +404,12 @@ async function init() {
   setInterval(() => { if ($('#scr-entry').classList.contains('on')) { renderTime(); } }, 30000);
   setInterval(() => { if ($('#scr-entry').classList.contains('on') && navigator.onLine && !flushing) refreshSummary(); }, 45000);
   bindForm(); renderNet(); applyBoot();
-  try { BOOT = await api('bootstrap'); LS.set('bpa_boot_v1', BOOT); clockOffset = BOOT.server_ms - Date.now(); applyBoot(); }
-  catch (e) { if (!BOOT) toast('Nu pot încărca configurarea: ' + e.message, 'err'); }
+  try { BOOT = await api('bootstrap'); BOOT_STALE = ''; LS.set('bpa_boot_v1', BOOT); clockOffset = BOOT.server_ms - Date.now(); applyBoot(); }
+  catch (e) {
+    // nu ascundem eșecul: o configurare veche din memorie poate masca o eroare reală a serverului
+    BOOT_STALE = (e.code ? e.code + ': ' : '') + e.message;
+    if (!BOOT) toast('Nu pot încărca configurarea: ' + e.message, 'err'); else applyBoot();
+  }
   if (S.token && S.lvl === 'VOL') goEntry();
   else if (S.token && S.entrySid) goEntry();
   else if (S.token) goStores();
@@ -415,7 +419,7 @@ async function init() {
 // Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
 const MIN_API_VERSION = '1.1.0';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
-let API_OK = true;
+let API_OK = true, BOOT_STALE = '';
 // Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
 function normalizeBoot(b) {
   (b.categories || []).forEach(c => {
@@ -433,8 +437,13 @@ function applyBoot() {
   if (!BOOT) return;
   normalizeBoot(BOOT);
   API_OK = verNum(BOOT.version) >= verNum(MIN_API_VERSION);
-  $('#api-old').innerHTML = API_OK ? '' : `Serverul rulează versiunea ${esc(BOOT.version || '?')}, iar pagina cere minimum ${MIN_API_VERSION}. Salvarea este blocată ca să nu se înregistreze cantități greșite.<br>Administrator: în Apps Script → <b>Deploy → Manage deployments → ✏️ → Version: New version → Deploy</b>.`;
-  $('#api-old').classList.toggle('hidden', API_OK);
+  const url = esc(CONFIG.API_URL);
+  let msg = '';
+  if (BOOT_STALE) msg = `Serverul nu a răspuns corect la pornire (<b>${esc(BOOT_STALE)}</b>). Pagina folosește configurarea salvată anterior pe acest telefon (v${esc(BOOT.version || '?')}).<br>`;
+  if (!API_OK) msg += `Versiune server: <b>${esc(BOOT.version || '?')}</b> · necesară: <b>${MIN_API_VERSION}</b>. Salvarea este blocată ca să nu se înregistreze cantități greșite.<br>`;
+  if (msg) msg += `<small>Verificare: deschide <a href="${url}" target="_blank" rel="noopener">linkul API</a> — trebuie să afișeze <code>"version":"${MIN_API_VERSION}"</code>.</small>`;
+  $('#api-old').innerHTML = msg;
+  $('#api-old').classList.toggle('hidden', !msg);
   $('#hdr-sub').textContent = BOOT.org_name + (BOOT.test_mode ? ' · TEST' : '');
   $('#home-title').textContent = BOOT.campaign_name;
   $('#home-days').textContent = 'Zilele campaniei: ' + BOOT.campaign_days.join(', ') + (BOOT.test_mode ? ' — MOD TEST ACTIV' : '');
