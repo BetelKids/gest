@@ -113,6 +113,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 </div></header>
 
 <main class="wrap">
+  <div id="api-old" class="banner err hidden"></div>
   <div id="cfg-missing" class="banner err hidden">Aplicația nu este configurată: setează <code>API_URL</code> în index.html (URL-ul Web App „/exec”).</div>
 
   <!-- ===================== HOME ===================== -->
@@ -411,8 +412,29 @@ async function init() {
   else show('scr-home');
   flushQueue();
 }
+// Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
+const MIN_API_VERSION = '1.1.0';
+const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
+let API_OK = true;
+// Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
+function normalizeBoot(b) {
+  (b.categories || []).forEach(c => {
+    c.measure = c.measure || 'MASS';
+    if (!Array.isArray(c.allowed) || !c.allowed.length) c.allowed = [c.measure];
+    if (c.allowed.indexOf(c.measure) < 0) c.allowed.unshift(c.measure);
+    if (typeof c.on_pv !== 'boolean') c.on_pv = c.measure !== 'PIECE';
+    if (!(Number(c.density) > 0)) c.density = 1;
+    c.description = c.description || '';
+  });
+  (b.packaging || []).forEach(p => { p.categories = p.categories || ['*']; p.quick_values = p.quick_values || []; p.default_measure = p.default_measure || ''; });
+  return b;
+}
 function applyBoot() {
   if (!BOOT) return;
+  normalizeBoot(BOOT);
+  API_OK = verNum(BOOT.version) >= verNum(MIN_API_VERSION);
+  $('#api-old').innerHTML = API_OK ? '' : `Serverul rulează versiunea ${esc(BOOT.version || '?')}, iar pagina cere minimum ${MIN_API_VERSION}. Salvarea este blocată ca să nu se înregistreze cantități greșite.<br>Administrator: în Apps Script → <b>Deploy → Manage deployments → ✏️ → Version: New version → Deploy</b>.`;
+  $('#api-old').classList.toggle('hidden', API_OK);
   $('#hdr-sub').textContent = BOOT.org_name + (BOOT.test_mode ? ' · TEST' : '');
   $('#home-title').textContent = BOOT.campaign_name;
   $('#home-days').textContent = 'Zilele campaniei: ' + BOOT.campaign_days.join(', ') + (BOOT.test_mode ? ' — MOD TEST ACTIV' : '');
@@ -539,7 +561,7 @@ function calc() {
   const r = compute(), el = $('#f-calc');
   el.className = 'calc ' + (r.ok ? 'good' : (r.neutral ? 'muted' : 'bad'));
   el.innerHTML = r.ok ? `${esc(r.c.name)} · ${esc(r.p.name)}<br><b>${esc(calcText(r))}</b>${r.large ? '<br>⚠ Cantitate mare — vei confirma suplimentar.' : ''}` : esc(r.msg);
-  $('#btn-review').disabled = !r.ok || !sessionWritable();
+  $('#btn-review').disabled = !r.ok || !sessionWritable() || !API_OK;
   return r;
 }
 function sessionWritable() {
