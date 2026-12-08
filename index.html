@@ -86,9 +86,19 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .pv .sig div{border-top:1px solid #000;padding-top:4px;min-height:70px;font-size:12px;text-align:center}
 .pv .foot{margin-top:14px;font-size:11px;color:#333;border-top:1px solid #999;padding-top:6px}
 .pv .stamp{display:inline-block;border:2px solid #000;padding:2px 8px;font-weight:700}
+.pv .logo{height:62px;width:auto}
+.pv p{margin:8px 0;text-align:justify}
+.pv .ctr{text-align:center}
+.pv .fill{font-weight:700;border-bottom:1px dotted #000;padding:0 3px}
+.pv .blank{display:inline-block;min-width:160px;border-bottom:1px dotted #000}
+.pv .sig2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+.pv .sig2 div{line-height:2}
+.pv .note{font-size:11.5px}
+.pv .pb{break-before:page;page-break-before:always;margin-top:24px}
+.pv h3{font-size:14px;margin:14px 0 6px;color:#000;text-transform:none;letter-spacing:0}
 @media print{
   @page{size:A4;margin:14mm}
-  body{background:#fff;padding:0}
+  html,body{background:#fff!important;padding:0}
   body *{visibility:hidden}
   #pv-doc,#pv-doc *{visibility:visible}
   #pv-doc{position:absolute;left:0;top:0;width:100%}
@@ -143,10 +153,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       <h2>Adaugă donație</h2>
       <label>1. Categoria</label>
       <div id="f-cats" class="grid2"></div>
+      <div id="f-cat-help" class="muted hidden" style="margin-top:8px;padding:10px;background:#f7f5ef;border-radius:10px"></div>
       <div id="f-packs-wrap" class="hidden"><label>2. Ambalaj</label><div id="f-packs" class="chips"></div></div>
       <div id="f-unit-wrap" class="hidden">
         <label id="f-unit-label">3. Gramaj unitar</label>
-        <div class="row"><input id="f-unit" inputmode="decimal" autocomplete="off" placeholder="ex. 500"><div class="seg fit"><button id="u-small" type="button">g</button><button id="u-big" type="button">kg</button></div></div>
+        <div class="row"><input id="f-unit" inputmode="decimal" autocomplete="off" placeholder="ex. 500"><div class="seg fit" id="u-seg"></div></div>
         <div id="f-quick" class="chips" style="margin-top:8px"></div>
       </div>
       <div id="f-upp-wrap" class="hidden"><label>Bucăți într-un bax</label><input id="f-upp" inputmode="numeric" autocomplete="off" placeholder="ex. 12"></div>
@@ -252,6 +263,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 /* =========================================================================
  *  CONFIGURARE — singura linie de modificat la publicare
  * ========================================================================= */
+// Logo Banca pentru Alimente Constanța (din tipizatul PV), inclus ca să funcționeze și offline / la print
+const LOGO = 'data:image/jpeg;base64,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';
 const CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbyN698VbClQ0hpdnu4SPomx7fQH99Jx-ZyYANSL7Fyk7M77gji1jT2-x7G7tzALd7wJ/exec', // ex. https://script.google.com/macros/s/AKfycb.../exec
   TIMEOUT_MS: 25000
@@ -268,7 +281,7 @@ let BOOT = LS.get('bpa_boot_v1', null);      // categorii, ambalaje, ture
 let Q = LS.get('bpa_queue_v1', []);          // intrări netrimise (offline-safe)
 let FAILED = LS.get('bpa_failed_v1', []);    // intrări respinse definitiv
 let SUMMARY = null, STORE = null, CUR_STORE = null, CUR_PV = null, JOIN_CODE = '';
-let F = { cat: null, pack: null, big: false };
+let F = { cat: null, pack: null, measure: 'MASS', big: false };
 let clockOffset = 0;
 const saveS = () => LS.set('bpa_state_v1', S);
 const saveQ = () => { LS.set('bpa_queue_v1', Q); LS.set('bpa_failed_v1', FAILED); };
@@ -286,6 +299,17 @@ function fmtUnit(q, m) {
   if (m === 'VOLUME') return q >= 1000 ? NF.format(q / 1000) + ' L' : NF.format(q) + ' ml';
   return '1 buc';
 }
+const nf3 = n => NF.format(Math.round(n * 1000) / 1000);
+// total pe categorie: kg pentru PV (+ litrii din care provin), bucăți pentru nealimentare
+function fmtCat(a, c) {
+  if (!a || !a.entries) return c && !c.on_pv && c.measure === 'PIECE' ? '0 buc' : '0 kg';
+  if (!a.on_pv && a.pcs && !a.total_kg) return nf3(a.pcs) + ' buc';
+  let t = nf3(a.total_kg) + ' kg';
+  if (a.vol_ml) t += ` <small class="muted">(din care ${nf3(a.vol_ml / 1000)} L)</small>`;
+  if (a.pcs) t += ` <small class="muted">+ ${nf3(a.pcs)} buc</small>`;
+  return t;
+}
+const MEAS_UNITS = { MASS: ['g', 'kg'], VOLUME: ['ml', 'L'] };
 const STATUS_RO = { OPEN: 'DESCHISĂ', FROZEN: 'ÎNGHEȚATĂ', REOPENED_AUDIT: 'ÎN REVIZIE', EMIS: 'EMIS', CONFIRMAT: 'CONFIRMAT', IN_REVIZIE: 'ÎN REVIZIE', INLOCUIT: 'ÎNLOCUIT', ACTIVE: 'activă', VOIDED: 'ANULATĂ' };
 const ROLE_RO = { ELEV: 'Elev', ADULT: 'Voluntar adult', COORD: 'Coordonator', PROFESOR: 'Profesor', VOLUNTAR: 'Voluntar', COORD_TURA: 'Coordonator tură', RESP_MAGAZIN: 'Responsabil magazin', BUDDY: 'Buddy' };
 const pill = s => `<span class="pill ${esc(s)}">${esc(STATUS_RO[s] || s)}</span>`;
@@ -429,14 +453,12 @@ function bindForm() {
   $('#f-unit').addEventListener('input', calc);
   $('#f-upp').addEventListener('input', calc);
   $('#f-count').addEventListener('input', calc);
-  $('#u-small').onclick = () => { F.big = false; renderUnitSeg(); calc(); };
-  $('#u-big').onclick = () => { F.big = true; renderUnitSeg(); calc(); };
   $('#c-minus').onclick = () => { const v = parseInt($('#f-count').value, 10) || 0; $('#f-count').value = Math.max(1, v - 1); calc(); };
   $('#c-plus').onclick = () => { const v = parseInt($('#f-count').value, 10) || 0; $('#f-count').value = v + 1; calc(); };
 }
 function renderCats() {
   if (!BOOT) return;
-  $('#f-cats').innerHTML = BOOT.categories.map(c => `<button type="button" class="tile ${F.cat === c.id ? 'sel' : ''}" data-c="${esc(c.id)}">${esc(c.name)}<small>${c.measure === 'MASS' ? 'în kg' : c.measure === 'VOLUME' ? 'în litri' : 'în bucăți'}</small></button>`).join('');
+  $('#f-cats').innerHTML = BOOT.categories.map(c => `<button type="button" class="tile ${F.cat === c.id ? 'sel' : ''}" data-c="${esc(c.id)}">${esc(c.name)}<small>${c.on_pv ? (c.allowed.indexOf('VOLUME') >= 0 ? 'kg sau litri → kg' : 'în kg') : 'bucăți · nu intră în PV'}</small></button>`).join('');
   $('#f-cats').querySelectorAll('button').forEach(b => b.onclick = () => selectCat(b.dataset.c));
 }
 function selectCat(id) {
@@ -444,41 +466,55 @@ function selectCat(id) {
   const packs = BOOT.packaging.filter(p => p.categories[0] === '*' || p.categories.indexOf(id) >= 0);
   if (!packs.some(p => p.id === F.pack)) F.pack = packs.length === 1 ? packs[0].id : null;
   renderCats();
+  $('#f-cat-help').textContent = c.description ? 'Ce intră aici: ' + c.description : '';
+  $('#f-cat-help').classList.toggle('hidden', !c.description);
+  if (c.allowed.indexOf(F.measure) < 0) { F.measure = c.measure; F.big = false; }
   $('#f-packs').innerHTML = packs.map(p => `<button type="button" class="chip ${F.pack === p.id ? 'sel' : ''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('');
   $('#f-packs').querySelectorAll('button').forEach(b => b.onclick = () => selectPack(b.dataset.p));
   $('#f-packs-wrap').classList.remove('hidden');
-  $('#f-unit-label').textContent = c.measure === 'VOLUME' ? '3. Volum unitar (pe bucată)' : '3. Gramaj unitar (pe bucată)';
   selectPack(F.pack, true);
 }
 function selectPack(id, silent) {
+  const changed = F.pack !== id;
   F.pack = id; const c = cat(F.cat), p = pack(id);
+  if (p && changed && p.default_measure && c.allowed.indexOf(p.default_measure) >= 0 && p.default_measure !== F.measure) { F.measure = p.default_measure; F.big = false; }
+  if (c.allowed.indexOf(F.measure) < 0) F.measure = c.measure;
   $('#f-packs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.p === id));
-  const showUnit = !!p && c.measure !== 'PIECE';
+  const showUnit = !!p && F.measure !== 'PIECE';
   $('#f-unit-wrap').classList.toggle('hidden', !showUnit);
   $('#f-upp-wrap').classList.toggle('hidden', !(p && p.is_multi));
   $('#f-count-wrap').classList.toggle('hidden', !p);
-  $('#f-count-label').textContent = p && p.is_multi ? '4. Număr de baxuri' : (c.measure === 'PIECE' ? '3. Număr de bucăți' : '4. Număr de bucăți');
+  $('#f-count-label').textContent = p && p.is_multi ? '4. Număr de baxuri' : (F.measure === 'PIECE' ? '3. Număr de bucăți' : '4. Număr de bucăți');
+  $('#f-unit-label').textContent = F.measure === 'VOLUME' ? '3. Volum unitar (pe bucată)' : '3. Gramaj unitar (pe bucată)';
   if (p && showUnit) {
-    $('#f-quick').innerHTML = (p.quick_values || []).map(v => `<button type="button" class="chip" data-q="${v}">${esc(fmtUnit(v, c.measure))}</button>`).join('');
+    $('#f-quick').innerHTML = (p.quick_values || []).map(v => `<button type="button" class="chip" data-q="${v}">${esc(fmtUnit(v, F.measure))}</button>`).join('');
     $('#f-quick').querySelectorAll('button').forEach(b => b.onclick = () => { const v = +b.dataset.q; F.big = false; $('#f-unit').value = String(v); renderUnitSeg(); calc(); });
   }
   renderUnitSeg(); calc();
   if (!silent && p && showUnit && !$('#f-unit').value) setTimeout(() => $('#f-unit').focus(), 50);
 }
+// selector unitate: g | kg pentru masă, ml | L pentru volum (doar cele permise de categorie)
 function renderUnitSeg() {
-  const c = cat(F.cat); const m = c ? c.measure : 'MASS';
-  $('#u-small').textContent = m === 'VOLUME' ? 'ml' : 'g'; $('#u-big').textContent = m === 'VOLUME' ? 'L' : 'kg';
-  $('#u-small').classList.toggle('sel', !F.big); $('#u-big').classList.toggle('sel', F.big);
+  const c = cat(F.cat); if (!c) return;
+  const opts = [];
+  ['MASS', 'VOLUME'].forEach(m => { if (c.allowed.indexOf(m) >= 0) MEAS_UNITS[m].forEach((u, i) => opts.push({ m, big: i === 1, u })); });
+  $('#u-seg').innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.m === F.measure && o.big === F.big ? 'sel' : ''}">${o.u}</button>`).join('');
+  $('#u-seg').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const o = opts[+b.dataset.i], mChanged = o.m !== F.measure;
+    F.measure = o.m; F.big = o.big;
+    if (mChanged) selectPack(F.pack, true); else { renderUnitSeg(); calc(); }
+  });
 }
 function compute() {
   const c = cat(F.cat), p = pack(F.pack);
   if (!c || !p) return { ok: false, msg: 'Alege categoria și ambalajul.', neutral: true };
+  const m = F.measure;
   let unit = 1;
-  if (c.measure !== 'PIECE') {
+  if (m !== 'PIECE') {
     const raw = parseNum($('#f-unit').value);
-    if (isNaN(raw)) return { ok: false, msg: 'Introdu ' + (c.measure === 'VOLUME' ? 'volumul' : 'gramajul') + ' unei bucăți.', neutral: true };
+    if (isNaN(raw)) return { ok: false, msg: 'Introdu ' + (m === 'VOLUME' ? 'volumul' : 'gramajul') + ' unei bucăți.', neutral: true };
     unit = r3(raw * (F.big ? 1000 : 1));
-    if (!(unit > 0) || unit < p.min_unit || unit > p.max_unit) return { ok: false, msg: `Valoare neobișnuită: ${fmtUnit(unit, c.measure)}. Interval acceptat pentru „${p.name}”: ${fmtUnit(p.min_unit, c.measure)} – ${fmtUnit(p.max_unit, c.measure)}. Verifică g/kg.` };
+    if (!(unit > 0) || unit < p.min_unit || unit > p.max_unit) return { ok: false, msg: `Valoare neobișnuită: ${fmtUnit(unit, m)}. Interval acceptat pentru „${p.name}”: ${fmtUnit(p.min_unit, m)} – ${fmtUnit(p.max_unit, m)}. Verifică ${m === 'VOLUME' ? 'ml/L' : 'g/kg'}.` };
   }
   let upp = 1;
   if (p.is_multi) { upp = parseInt($('#f-upp').value, 10); if (!(upp >= 2 && upp <= 200)) return { ok: false, msg: 'Câte bucăți are un bax? (2–200)', neutral: !$('#f-upp').value }; }
@@ -487,13 +523,17 @@ function compute() {
   if (!$('#f-count').value) return { ok: false, msg: 'Introdu numărul de ' + (p.is_multi ? 'baxuri.' : 'bucăți.'), neutral: true };
   if (!(count >= 1 && count <= maxC) || String(count) !== $('#f-count').value.trim()) return { ok: false, msg: 'Numărul trebuie să fie întreg, între 1 și ' + maxC + '.' };
   const total = r3(unit * upp * count);
-  const large = c.measure === 'PIECE' ? total > BOOT.large_entry_pcs : total / 1000 > BOOT.large_entry_kg;
-  return { ok: true, c, p, unit, upp, count, total, large };
+  const density = m === 'VOLUME' ? (c.density || 1) : 1;
+  const totalKg = m === 'PIECE' ? 0 : r3(total / 1000 * density);
+  const large = m === 'PIECE' ? total > BOOT.large_entry_pcs : total / 1000 > BOOT.large_entry_kg;
+  return { ok: true, c, p, m, unit, upp, count, total, density, totalKg, large };
 }
 function calcText(r) {
   const parts = [r.count + (r.p.is_multi ? ' bax × ' + r.upp : '')];
-  if (r.c.measure !== 'PIECE') parts.push(fmtUnit(r.unit, r.c.measure));
-  return parts.join(' × ') + ' = ' + fmtQty(r.total, r.c.measure);
+  if (r.m !== 'PIECE') parts.push(fmtUnit(r.unit, r.m));
+  let t = parts.join(' × ') + ' = ' + fmtQty(r.total, r.m);
+  if (r.m === 'VOLUME') t += ` × ${NF.format(r.density)} kg/L = ${nf3(r.totalKg)} kg`;
+  return t;
 }
 function calc() {
   const r = compute(), el = $('#f-calc');
@@ -513,16 +553,16 @@ function sessionWritable() {
 async function reviewEntry() {
   const r = calc(); if (!r.ok) return;
   let body = `<div class="calc good" style="font-size:18px">${esc(r.c.name)}<br>${esc(r.p.name)}<br><b>${esc(calcText(r))}</b></div>`;
-  if (r.large) body += `<label class="check"><input type="checkbox" id="chk-large"> Confirm: cantitatea de ${esc(fmtQty(r.total, r.c.measure))} este corectă (am verificat g/kg și numărul).</label>`;
+  if (r.large) body += `<label class="check"><input type="checkbox" id="chk-large"> Confirm: cantitatea de ${esc(fmtQty(r.total, r.m))} este corectă (am verificat g/kg și numărul).</label>`;
   const res = await modal('Verifică înainte de salvare', body, [
     { label: 'Corectez', value: 'no' },
     { label: 'Salvează', value: 'yes', cls: 'pri', validate: box => { if (r.large && !box.querySelector('#chk-large').checked) { toast('Bifează confirmarea pentru cantitate mare.', 'warn'); return false; } return true; } }
   ]);
   if (res.value !== 'yes') return;
   const id = uuid();
-  Q.push({ id, session_id: curSid(), label: r.c.name + ' ' + fmtQty(r.total, r.c.measure), created: Date.now(), tries: 0,
-    view: { category_name: r.c.name, pack_name: r.p.name, total_base: r.total, measure: r.c.measure, count: r.count },
-    entry: { entry_id: id, category_id: r.c.id, pack_id: r.p.id, unit_qty: r.unit, units_per_pack: r.upp, count: r.count, client_ts: new Date().toISOString(), confirm_large: !!r.large } });
+  Q.push({ id, session_id: curSid(), label: r.c.name + ' ' + fmtQty(r.total, r.m), created: Date.now(), tries: 0,
+    view: { category_name: r.c.name, pack_name: r.p.name, total_base: r.total, total_kg: r.totalKg, measure: r.m, count: r.count },
+    entry: { entry_id: id, category_id: r.c.id, pack_id: r.p.id, measure: r.m, unit_qty: r.unit, units_per_pack: r.upp, count: r.count, client_ts: new Date().toISOString(), confirm_large: !!r.large } });
   saveQ();
   $('#f-count').value = ''; if (r.p.is_multi) $('#f-upp').value = '';
   const btn = $('#btn-review'); btn.disabled = true; // cooldown anti dublu-tap
@@ -569,14 +609,15 @@ function renderSummary() {
   }
   const agg = SUMMARY ? SUMMARY.agg : { cats: {}, active: 0, voided: 0, recent: [] };
   const pendBy = {};
-  pend.forEach(q => { pendBy[q.entry.category_id] = (pendBy[q.entry.category_id] || 0) + q.view.total_base; });
+  pend.forEach(q => { pendBy[q.entry.category_id] = (pendBy[q.entry.category_id] || 0) + 1; });
+  const tt = { kg: 0 };
   $('#sum-tot').innerHTML = (BOOT ? BOOT.categories : []).map(c => {
-    const a = agg.cats[c.id] || { total_base: 0, entries: 0 };
-    return `<div>${esc(c.name)} <span class="muted">(${a.entries})</span></div><div class="v">${esc(fmtQty(a.total_base, c.measure))}${pendBy[c.id] ? `<br><small class="muted">+${esc(fmtQty(pendBy[c.id], c.measure))} în coadă</small>` : ''}</div>`;
-  }).join('');
+    const a = agg.cats[c.id]; if (a && a.on_pv) tt.kg += a.total_kg;
+    return `<div>${esc(c.name)} <span class="muted">(${a ? a.entries : 0})</span></div><div class="v">${fmtCat(a, c)}${pendBy[c.id] ? `<br><small class="muted">+${pendBy[c.id]} în coadă</small>` : ''}</div>`;
+  }).join('') + `<div><b>TOTAL GENERAL (PV)</b></div><div class="v"><b>${nf3(tt.kg)} kg</b></div>`;
   $('#sum-count').textContent = `${agg.active} intrări salvate` + (agg.voided ? ` · ${agg.voided} anulate` : '') + (pend.length ? ` · ${pend.length} în așteptare` : '');
-  const pendHtml = pend.slice().reverse().map(q => `<li><div class="main">${esc(q.view.category_name)} · ${esc(q.view.pack_name)}<div class="sub">${q.view.count} buc · ${esc(fmtQty(q.view.total_base, q.view.measure))}</div></div><span class="pill PENDING">în coadă</span></li>`).join('');
-  const recHtml = (agg.recent || []).map(e => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}<div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}</b> · ${esc(e.added_by_name)}</div></div>${e.status === 'VOIDED' ? pill('VOIDED') : ''}</li>`).join('');
+  const pendHtml = pend.slice().reverse().map(q => `<li><div class="main">${esc(q.view.category_name)} · ${esc(q.view.pack_name)}<div class="sub">${q.view.count} buc · ${esc(fmtQty(q.view.total_base, q.view.measure))}${q.view.measure === 'VOLUME' ? ' ≈ ' + nf3(q.view.total_kg) + ' kg' : ''}</div></div><span class="pill PENDING">în coadă</span></li>`).join('');
+  const recHtml = (agg.recent || []).map(e => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}<div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}${e.measure === 'VOLUME' ? ' ≈ ' + nf3(e.total_kg) + ' kg' : ''}</b> · ${esc(e.added_by_name)}</div></div>${e.status === 'VOIDED' ? pill('VOIDED') : ''}</li>`).join('');
   $('#sum-recent').innerHTML = pendHtml + recHtml || '<li class="muted">Nicio intrare încă.</li>';
   $('#failed-box').innerHTML = FAILED.length ? `<div class="banner err">Intrări NESALVATE pe acest telefon (${FAILED.length}):</div><ul class="list">${FAILED.map((f, i) =>
     `<li><div class="main">${esc(f.label)}<div class="sub">${esc(f.error)}</div></div><button class="btn sm" onclick="retryFailed(${i})">Reîncearcă</button><button class="btn sm ghost" onclick="dropFailed(${i})">✕</button></li>`).join('')}</ul>` : '';
@@ -640,7 +681,8 @@ function renderStore() {
   $('#sp-name').textContent = d.store.name;
   $('#sp-meta').textContent = `${d.store.city} · ${d.store.county} · ${d.date}`;
   $('#sp-active').innerHTML = d.active_sessions.map(s => {
-    const tot = (BOOT ? BOOT.categories : []).map(c => { const a = s.agg.cats[c.id] || { total_base: 0, entries: 0 }; return `<div>${esc(c.name)}</div><div class="v">${esc(fmtQty(a.total_base, c.measure))}</div>`; }).join('');
+    let pvKg = 0;
+    const tot = (BOOT ? BOOT.categories : []).map(c => { const a = s.agg.cats[c.id]; if (a && a.on_pv) pvKg += a.total_kg; return `<div>${esc(c.name)}</div><div class="v">${fmtCat(a, c)}</div>`; }).join('') + `<div><b>TOTAL GENERAL (PV)</b></div><div class="v"><b>${nf3(pvKg)} kg</b></div>`;
     const canEdit = s.status === 'OPEN' ? d.can_manage : d.is_admin;
     return `<div class="card">
       <div class="row" style="align-items:center"><h2 style="margin:0">Tura ${esc(s.shift_label)} · ${esc(s.date)}</h2><span class="fit">${pill(s.status)}</span></div>
@@ -700,7 +742,7 @@ async function goEntries(sid) {
     $('#en-meta').innerHTML = `${esc(s.date)} · ${esc(s.shift_label)} · ${pill(s.status)} · ${d.entries.length} intrări`;
     window._entries = d.entries;
     $('#en-list').innerHTML = d.entries.map((e, i) => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}
-      <div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}</b> · ${esc(e.added_by_name)}${e.void_reason ? '<br>Motiv: ' + esc(e.void_reason) : ''}</div></div>
+      <div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}${e.measure === 'VOLUME' ? ' ≈ ' + nf3(e.total_kg) + ' kg' : ''}</b> · ${esc(e.added_by_name)}${e.void_reason ? '<br>Motiv: ' + esc(e.void_reason) : ''}</div></div>
       ${e.status === 'VOIDED' ? pill('VOIDED') : (canVoid ? `<button class="btn sm err" onclick="voidFlow(${i},'${esc(sid)}')">Anulează</button>` : '')}</li>`).join('') || '<li class="muted">Nicio intrare.</li>';
   } catch (e) { handleErr(e); }
 }
@@ -721,8 +763,8 @@ async function voidFlow(i, sid) {
 }
 function prefill(e) {
   setTimeout(() => {
-    selectCat(e.category_id); selectPack(e.pack_id, true);
-    F.big = false; renderUnitSeg();
+    F.measure = e.measure; F.big = false;
+    selectCat(e.category_id); selectPack(e.pack_id, true); F.measure = e.measure; selectPack(e.pack_id, true);
     if (e.measure !== 'PIECE') $('#f-unit').value = String(e.unit_qty);
     if (e.units_per_pack > 1) $('#f-upp').value = String(e.units_per_pack);
     $('#f-count').value = String(e.count); calc();
@@ -750,7 +792,9 @@ async function freezeFlow(sid) {
   let d;
   try { d = await api('sessionSummary', { session_id: sid }); } catch (e) { return handleErr(e); }
   const pendHere = Q.filter(q => q.session_id === sid).length;
-  const rows = (BOOT ? BOOT.categories : []).map(c => { const a = d.agg.cats[c.id] || { total_base: 0, entries: 0 }; return `<tr><td>${esc(c.name)}</td><td class="n">${a.entries}</td><td class="n">${esc(fmtQty(a.total_base, c.measure))}</td></tr>`; }).join('');
+  let pvKg = 0;
+  const rows = (BOOT ? BOOT.categories : []).map(c => { const a = d.agg.cats[c.id]; if (a && a.on_pv) pvKg += a.total_kg; return `<tr><td>${esc(c.name)}</td><td class="n">${a ? a.entries : 0}</td><td class="n">${fmtCat(a, c)}</td></tr>`; }).join('')
+    + `<tr><td><b>TOTAL GENERAL (PV)</b></td><td></td><td class="n"><b>${nf3(pvKg)} kg</b></td></tr>`;
   const r = await modal('Îngheață tura și emite PV', `
     ${pendHere ? `<div class="banner err">Pe ACEST telefon sunt ${pendHere} intrări netrimise pentru tura aceasta. Așteaptă trimiterea lor.</div>` : ''}
     <div class="banner warn">Întreabă echipa: mai are cineva intrări „în coadă” (indicator portocaliu)? După înghețare nu se mai pot adăuga.</div>
@@ -793,38 +837,73 @@ function renderPV(d) {
   if (st === 'INLOCUIT') ban += `<div class="banner warn">PV înlocuit de ${esc(d.superseded_by)} — nu se mai folosește.</div>`;
   if (st === 'IN_REVIZIE') ban += '<div class="banner warn">PV în revizie (sesiune redeschisă pentru audit).</div>';
   if (st === 'CONFIRMAT') ban += `<div class="banner ok">Confirmat de ${esc(d.confirmed_by)} la ${esc(d.confirmed_at)} · reprezentant magazin: ${esc(d.store_rep_name)}</div>`;
+  if (!s.pv_format) ban += '<div class="banner warn">PV emis în formatul vechi (înainte de tipizatul de predare-primire) — afișat în formatul nou din datele păstrate.</div>';
   $('#pv-banner').innerHTML = ban;
   $('#pv-confirm').classList.toggle('hidden', st !== 'EMIS');
-  const lines = s.lines.map((l, i) => `<tr><td class="n">${i + 1}</td><td>${esc(l.name)}</td><td class="n">${l.entries}</td><td class="n">${esc(NF.format(l.measure === 'PIECE' ? l.total_base : l.total_base / 1000))}</td><td>${l.measure === 'MASS' ? 'kg' : l.measure === 'VOLUME' ? 'L' : 'buc'}</td></tr>`).join('');
+
+  const st0 = s.store || {}, as = s.assoc || {};
+  const fill = (v, w) => v ? `<span class="fill">${esc(v)}</span>` : `<span class="blank" style="min-width:${w || 160}px">&nbsp;</span>`;
+  const dRo = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
+  const day = dRo(s.issued_at.slice(0, 10));
+  // compatibilitate cu PV-uri emise înainte de conversia pe categorii
+  const lines = s.lines.map(l => l.total_kg !== undefined ? l : Object.assign({}, l, {
+    on_pv: l.measure !== 'PIECE', total_kg: l.measure === 'PIECE' ? 0 : (l.measure === 'VOLUME' ? l.total_base / 1000 * (s.oil_density || 1) : l.total_base / 1000),
+    mass_kg: l.measure === 'MASS' ? l.total_base / 1000 : 0, vol_l: l.measure === 'VOLUME' ? l.total_base / 1000 : 0,
+    pcs: l.measure === 'PIECE' ? l.total_base : 0, density: l.measure === 'VOLUME' ? (s.oil_density || 1) : 1 }));
+  const pvLines = lines.filter(l => l.on_pv), offLines = lines.filter(l => !l.on_pv);
+  const pvTotal = pvLines.reduce((x, l) => x + l.total_kg, 0);
+  const notes = [];
+  const rows = pvLines.map(l => {
+    let mark = '';
+    if (l.vol_l > 0) {
+      const conv = `${nf3(l.vol_l)} L × ${NF.format(l.density)} kg/L = ${nf3(l.vol_l * l.density)} kg`;
+      notes.push(`${esc(l.name)}: ` + (l.mass_kg > 0 ? `${nf3(l.mass_kg)} kg cântărite + ${conv} → total ${nf3(l.total_kg)} kg` : conv));
+      mark = `<sup>${notes.length}</sup>`;
+    }
+    return `<tr><td>${esc(l.name)}${mark}</td><td>kg</td><td class="n">${l.entries ? nf3(l.total_kg) : '—'}</td></tr>`;
+  }).join('');
+  const descRows = pvLines.filter(l => l.description).map(l => `<tr><td style="width:30%">${esc(l.name)}</td><td>${esc(l.description)}</td></tr>`).join('');
+  const conv = lines.map(l => `<tr><td>${esc(l.name)}${l.on_pv ? '' : ' <i>(în afara PV)</i>'}</td><td class="n">${l.entries}</td><td class="n">${nf3(l.mass_kg)}</td><td class="n">${nf3(l.vol_l)}</td><td class="n">${l.vol_l ? NF.format(l.density) : '—'}</td><td class="n">${l.on_pv ? nf3(l.total_kg) : '—'}</td><td class="n">${l.pcs ? nf3(l.pcs) : '—'}</td></tr>`).join('');
   const mem = s.members.map((m, i) => `<tr><td class="n">${i + 1}</td><td>${esc(m.full_name)}</td><td>${esc(ROLE_RO[m.role] || m.role)}</td><td>${esc(ROLE_RO[m.member_role] || m.member_role)}</td><td>${esc(m.school || '')}</td></tr>`).join('');
+
   $('#pv-doc').innerHTML = `<div class="pv">
-    <div class="hd"><div><b>${esc(s.org_name)}</b><br>${esc(s.campaign_name)}</div>
-      <div style="text-align:right">Nr. <b>${esc(s.pv_number)}</b><br>Versiunea ${s.version} · <span class="stamp">${esc(STATUS_RO[st] || st)}</span></div></div>
-    <h2>PROCES-VERBAL DE CENTRALIZARE A DONAȚIILOR</h2>
-    <p class="sub">încheiat astăzi, ${esc(s.issued_at.slice(0, 10))}, ora ${esc(s.issued_at.slice(11, 16))}</p>
-    <table class="meta">
-      <tr><td>Magazin</td><td>${esc(s.store.name)} (${esc(s.store.store_id)}) — ${esc(s.store.chain || '')}</td></tr>
-      <tr><td>Adresă / Localitate / Județ</td><td>${esc(s.store.address || '')}, ${esc(s.store.city)}, jud. ${esc(s.store.county)}</td></tr>
-      <tr><td>Data și intervalul turei</td><td>${esc(s.session.date)}, ${esc(s.session.shift_label)}</td></tr>
-      <tr><td>Sesiune</td><td>${esc(s.session.session_id)}</td></tr>
-      <tr><td>Deschisă de / la</td><td>${esc(s.session.opened_by_name)} (${esc(s.session.opened_by)}) — ${esc(s.session.opened_at)}</td></tr>
-      <tr><td>Închisă (înghețată) de / la</td><td>${esc(s.session.closed_by_name)} (${esc(s.session.closed_by)}) — ${esc(s.session.closed_at)}</td></tr>
-      ${s.supersedes ? `<tr><td>Înlocuiește PV</td><td>${esc(s.supersedes)} — motiv revizie: ${esc(s.session.last_reopen_reason)}</td></tr>` : ''}
-    </table>
-    <p><b>1. Centralizator pe categorii</b></p>
-    <table><tr><th class="n">#</th><th>Categorie</th><th class="n">Nr. intrări</th><th class="n">Cantitate</th><th>UM</th></tr>${lines}
-      <tr class="totrow"><td></td><td>TOTAL masă (categorii în kg)</td><td></td><td class="n">${esc(NF.format(s.totals.kg))}</td><td>kg</td></tr>
-      <tr class="totrow"><td></td><td>TOTAL volum (ulei)</td><td></td><td class="n">${esc(NF.format(s.totals.l))}</td><td>L</td></tr>
-      <tr class="totrow"><td></td><td>TOTAL produse nealimentare</td><td></td><td class="n">${esc(NF.format(s.totals.buc))}</td><td>buc</td></tr>
-      <tr class="totrow"><td></td><td>TOTAL GENERAL ALIMENTE (masă estimată*)</td><td></td><td class="n">${esc(NF.format(s.totals.est_kg))}</td><td>kg</td></tr>
-    </table>
-    <p style="font-size:12px">Intrări valide: ${s.entries_active} · intrări anulate (excluse, cu motiv în jurnal): ${s.entries_voided}</p>
-    <p><b>2. Voluntari participanți</b></p>
-    <table><tr><th class="n">#</th><th>Nume</th><th>Calitate</th><th>Rol în tură</th><th>Școala</th></tr>${mem || '<tr><td colspan="5">—</td></tr>'}</table>
-    <p style="font-size:13px">Subsemnații confirmăm că produsele de mai sus au fost colectate în intervalul menționat și predate conform procedurii campaniei.</p>
-    <div class="sig"><div>Coordonator tură<br><br>${esc(s.session.closed_by_name)}<br>semnătura</div><div>Reprezentant magazin<br><br>${esc(d.store_rep_name || '')}<br>nume, semnătura</div><div>Responsabil magazin / transport<br><br><br>nume, semnătura</div></div>
-    <div class="foot">* Ulei convertit cu densitatea ${esc(NF.format(s.oil_density))} kg/L — estimare pentru raportare; cantitatea măsurată este cea în litri.<br>
-      Amprentă snapshot: <b>${esc(d.snapshot_hash)}</b> · Document generat automat la înghețarea sesiunii; orice rectificare ulterioară se face prin redeschidere auditată și emiterea unei versiuni noi.</div>
+    <div class="hd" style="border-bottom:0;align-items:flex-start">
+      <img class="logo" src="${LOGO}" alt="Banca pentru Alimente">
+      <div style="text-align:right;font-size:12px">Nr. <b>${esc(s.pv_number)}</b><br>Versiunea ${s.version} · <span class="stamp">${esc(STATUS_RO[st] || st)}</span></div>
+    </div>
+    <h2>PROCES VERBAL DE PREDARE-PRIMIRE</h2>
+    <p class="ctr">Încheiat astăzi, ${fill(day)}</p>
+    <p class="ctr">În magazinul ${fill(st0.name)} nr. ${fill(st0.store_number, 80)}</p>
+    <p class="ctr note">Tura ${esc(s.session.shift_label)} · sesiunea ${esc(s.session.session_id)} · închisă la ${esc(s.session.closed_at.slice(11, 16))}</p>
+    <p>Între</p>
+    <p>${fill(st0.legal_name, 320)} cu sediul social în ${fill(st0.legal_hq, 280)}, înregistrată la Registrul Comerțului cu nr. ${fill(st0.reg_com, 140)}, CUI ${fill(st0.cui, 120)}, prin reprezentantul său.</p>
+    <p>Și</p>
+    <p><b>${esc(as.name || s.org_name)}</b> ${esc(as.details || '')}, prin reprezentantul său.</p>
+    <p>ASOCIAȚIA/FUNDAȚIA ${fill(st0.partner_org, 300)}, prin reprezentantul său, delegat în relația cu ${esc(as.network || 'Rețeaua Băncilor pentru Alimente din România')}, cu ocazia ${esc(as.occasion || 'Colectei Naționale de Alimente')}, organizată în magazinul ${fill(st0.name)}, nr. ${fill(st0.store_number, 80)} a procedat la primirea următoarelor produse, donate de către clienții magazinului în perioada de desfășurare a acesteia.</p>
+    <table><tr><th>Categorii de produse</th><th style="width:12%">UM</th><th class="n" style="width:24%">Cantitate</th></tr>${rows}
+      <tr class="totrow"><td>TOTAL GENERAL</td><td>kg</td><td class="n">${nf3(pvTotal)}</td></tr></table>
+    ${notes.length ? `<p class="note"><b>Conversie litri → kg:</b><br>${notes.map((n, i) => `<sup>${i + 1}</sup> ${n}`).join('<br>')}<br>Produsele lichide au fost introduse în litri (volumul de pe etichetă) și convertite cu densitatea stabilită pe categorie.</p>` : ''}
+    <p>Drept pentru care s-a întocmit acest proces verbal, astăzi, ${fill(day)}.</p>
+    <div class="sig2">
+      <div>Am predat<br><b>Reprezentant Magazin</b><br>Nume și Prenume ${fill(d.store_rep_name, 170)}<br>Semnătură <span class="blank" style="min-width:150px">&nbsp;</span></div>
+      <div>Am primit<br><b>Reprezentant Asociație</b><br>Nume și Prenume ${fill(s.session.closed_by_name, 170)}<br>Semnătură <span class="blank" style="min-width:150px">&nbsp;</span></div>
+    </div>
+
+    <div class="pb">
+      <h3>Tipuri de produse pentru fiecare categorie în parte</h3>
+      <table>${descRows}</table>
+    </div>
+
+    <div class="pb">
+      <h3>Anexa 1 la PV ${esc(s.pv_number)} — detaliere internă (nu necesită semnătura magazinului)</h3>
+      <table><tr><th>Categorie</th><th class="n">Intrări</th><th class="n">kg cântărite</th><th class="n">Litri</th><th class="n">kg/L</th><th class="n">Total kg PV</th><th class="n">Bucăți</th></tr>${conv}</table>
+      ${offLines.some(l => l.entries) ? `<p class="note">Produsele din categoriile „în afara PV” (ex. nealimentare) au fost colectate și predate, dar nu fac obiectul tabelului de alimente din PV.</p>` : ''}
+      <p class="note">Intrări valide: ${s.entries_active} · intrări anulate (excluse, cu motiv în jurnalul de audit): ${s.entries_voided}<br>
+        Sesiune deschisă de ${esc(s.session.opened_by_name)} la ${esc(s.session.opened_at)}; înghețată de ${esc(s.session.closed_by_name)} la ${esc(s.session.closed_at)}${s.supersedes ? `<br>Înlocuiește PV ${esc(s.supersedes)} — motivul reviziei: ${esc(s.session.last_reopen_reason)}` : ''}</p>
+      <h3>Voluntari participanți</h3>
+      <table><tr><th class="n">#</th><th>Nume</th><th>Calitate</th><th>Rol în tură</th><th>Școala</th></tr>${mem || '<tr><td colspan="5">—</td></tr>'}</table>
+      <div class="foot">Amprentă snapshot: <b>${esc(d.snapshot_hash)}</b> · ${esc(s.campaign_name)} · Document generat automat la înghețarea sesiunii; orice rectificare se face prin redeschidere auditată și emiterea unei versiuni noi (-R1, -R2…).</div>
+    </div>
   </div>`;
 }
 async function confirmPVFlow() {
@@ -843,14 +922,15 @@ async function goDashboard() {
     const d = await api('dashboard');
     $('#dash-meta').textContent = 'Generat la ' + d.generated_at + ' · „validat” = din ture înghețate (PV emis)';
     const totCard = (title, t) => `<div class="card"><h2>${esc(title)}</h2><div class="tot">
-      <div>Alimente (masă)</div><div class="v">${NF.format(t.totals.kg)} kg</div><div>Ulei</div><div class="v">${NF.format(t.totals.l)} L</div>
-      <div>Nealimentare</div><div class="v">${NF.format(t.totals.buc)} buc</div><div><b>Total estimat</b></div><div class="v">${NF.format(t.totals.est_kg)} kg</div>
-      <div class="muted">din care validat</div><div class="v muted">${NF.format(t.validated_totals.est_kg)} kg</div></div>
-      <table class="t" style="margin-top:10px">${d.categories.map(c => { const a = t.cats[c.id] || { total_base: 0, entries: 0 }; return `<tr><td>${esc(c.name)}</td><td class="n">${a.entries}</td><td class="n">${esc(fmtQty(a.total_base, c.measure))}</td></tr>`; }).join('')}</table></div>`;
-    const row = (n, t, extra) => `<tr><td>${n}</td><td class="n">${NF.format(t.totals.kg)}</td><td class="n">${NF.format(t.totals.l)}</td><td class="n">${NF.format(t.totals.buc)}</td><td class="n"><b>${NF.format(t.totals.est_kg)}</b></td>${extra || ''}</tr>`;
+      <div><b>Total general alimente (PV)</b></div><div class="v"><b>${nf3(t.totals.est_kg)} kg</b></div>
+      <div class="muted">din care validat (ture înghețate)</div><div class="v muted">${nf3(t.validated_totals.est_kg)} kg</div>
+      <div class="muted">introdus în litri (convertit)</div><div class="v muted">${nf3(t.totals.l)} L</div>
+      <div>Nealimentare (în afara PV)</div><div class="v">${nf3(t.totals.buc)} buc</div></div>
+      <table class="t" style="margin-top:10px">${d.categories.map(c => { const a = t.cats[c.id]; return `<tr><td>${esc(c.name)}</td><td class="n">${a ? a.entries : 0}</td><td class="n">${fmtCat(a, c)}</td></tr>`; }).join('')}</table></div>`;
+    const row = (n, t, extra) => `<tr><td>${n}</td><td class="n"><b>${nf3(t.totals.est_kg)}</b></td><td class="n">${nf3(t.validated_totals.est_kg)}</td><td class="n">${nf3(t.totals.l)}</td><td class="n">${nf3(t.totals.buc)}</td>${extra || ''}</tr>`;
     $('#dash-body').innerHTML = totCard(d.national ? 'Național' : 'Total în aria mea', d.national || d.scope_total)
-      + (d.counties.length > 1 ? `<div class="card"><h2>Pe județe</h2><div class="scroll-x"><table class="t"><tr><th>Județ</th><th class="n">kg</th><th class="n">L</th><th class="n">buc</th><th class="n">Est. kg</th></tr>${d.counties.map(c => row(esc(c.county), c)).join('')}</table></div></div>` : '')
-      + `<div class="card"><h2>Pe magazine</h2><div class="scroll-x"><table class="t"><tr><th>Magazin</th><th class="n">kg</th><th class="n">L</th><th class="n">buc</th><th class="n">Est. kg</th><th class="n">Ture</th></tr>${d.stores.map(s => row(`<a href="#" onclick="goStore('${esc(s.store_id)}');return false">${esc(s.name)}</a><div class="muted">${esc(s.city)}</div>`, s, `<td class="n">${s.sessions.FROZEN}✓ ${s.sessions.OPEN ? s.sessions.OPEN + '●' : ''}</td>`)).join('')}</table></div></div>`;
+      + (d.counties.length > 1 ? `<div class="card"><h2>Pe județe</h2><div class="scroll-x"><table class="t"><tr><th>Județ</th><th class="n">kg PV</th><th class="n">validat</th><th class="n">din L</th><th class="n">buc</th></tr>${d.counties.map(c => row(esc(c.county), c)).join('')}</table></div></div>` : '')
+      + `<div class="card"><h2>Pe magazine</h2><div class="scroll-x"><table class="t"><tr><th>Magazin</th><th class="n">kg PV</th><th class="n">validat</th><th class="n">din L</th><th class="n">buc</th><th class="n">Ture</th></tr>${d.stores.map(s => row(`<a href="#" onclick="goStore('${esc(s.store_id)}');return false">${esc(s.name)}</a><div class="muted">${esc(s.city)}</div>`, s, `<td class="n">${s.sessions.FROZEN}✓ ${s.sessions.OPEN ? s.sessions.OPEN + '●' : ''}</td>`)).join('')}</table></div></div>`;
   } catch (e) { handleErr(e); }
 }
 async function exportParticipation() {
