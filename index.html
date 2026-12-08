@@ -61,6 +61,26 @@ textarea{font-size:16px;min-height:80px}
 .team-btn{width:100%;text-align:left;margin:6px 0}
 table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
 .scroll-x{overflow-x:auto}
+/* introducere rapidă pe sacoșă */
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pbtn{position:relative;min-width:0;min-height:62px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:15px;line-height:1.15;padding:8px 6px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pbtn small{display:block;font-weight:400;font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn:active{transform:scale(.96);background:var(--pri-l)}
+.pbtn.in{border-color:var(--pri);background:var(--pri-l)}
+.pbtn .badge{position:absolute;top:-7px;right:-7px;background:var(--pri);color:#fff;border-radius:999px;min-width:26px;height:26px;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:var(--sh)}
+.pbtn:disabled{opacity:.4}
+.bagl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.bagl:last-child{border-bottom:0}
+.bagl .main{flex:1;min-width:0;cursor:pointer}.bagl .sub{font-size:13px;color:var(--muted)}
+.qbtn{flex:0 0 42px;height:42px;border:0;border-radius:10px;background:#e9e5da;font-size:22px;font-weight:700;cursor:pointer;touch-action:manipulation;color:var(--ink)}
+.qn{min-width:28px;text-align:center;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.bagbar{position:sticky;bottom:0;z-index:15;background:#1f3b2d;color:#fff;margin:12px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;display:flex;gap:10px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.15)}
+.bagbar .info{flex:1;min-width:0;font-size:14px;line-height:1.25}.bagbar .info b{font-size:18px}
+.bagbar .btn{min-height:54px;font-size:17px}
+.bagbar .undo{flex:0 0 50px;min-height:54px;border:0;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;font-size:24px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.bagbar .undo:disabled{opacity:.35}
+.bagbar .last{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.bagbar.pulse{animation:pl .35s}@keyframes pl{50%{background:#2f8a5a}}
+.collapsible-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
 #modal.on{display:flex}
@@ -150,8 +170,21 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
     </div>
     <div id="ses-banner"></div>
 
+    <div class="card" id="quick-card">
+      <h2 style="margin-bottom:4px">Produse frecvente</h2>
+      <p class="muted" style="margin:0 0 10px">O atingere = 1 bucată în sacoșă. Gramaj diferit? Atinge linia din sacoșă și corectează.</p>
+      <div id="presets" class="pgrid"></div>
+    </div>
+
+    <div class="card" id="bag-card">
+      <div class="row" style="align-items:center"><h2 style="margin:0">Sacoșa curentă</h2><button class="btn sm ghost fit" id="btn-bag-clear" onclick="clearBag()">Golește</button></div>
+      <div id="bag-lines"></div>
+    </div>
+
     <div class="card" id="entry-form">
-      <h2>Adaugă donație</h2>
+      <div class="collapsible-h" onclick="toggleForm()"><h2 style="margin:0">+ Alt produs / cântărit</h2><span id="form-arrow" class="muted">▼</span></div>
+      <div id="form-body" class="hidden">
+      <p class="muted" style="margin:6px 0 0">Pentru produse care nu sunt în lista rapidă. Pentru o cutie cântărită alege ambalajul „Cântărit”.</p>
       <label>1. Categoria</label>
       <div id="f-cats" class="grid2"></div>
       <div id="f-cat-help" class="muted hidden" style="margin-top:8px;padding:10px;background:#f7f5ef;border-radius:10px"></div>
@@ -167,7 +200,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
         <div class="stepper"><button type="button" id="c-minus">−</button><input id="f-count" inputmode="numeric" autocomplete="off" placeholder="0"><button type="button" id="c-plus">+</button></div>
       </div>
       <div id="f-calc" class="calc muted">Alege categoria și ambalajul.</div>
-      <button class="btn pri big" id="btn-review" disabled onclick="reviewEntry()">Verifică și salvează</button>
+      <button class="btn pri big" id="btn-review" disabled onclick="addFormToBag()">+ Adaugă în sacoșă</button>
+      </div>
     </div>
 
     <div class="card">
@@ -183,6 +217,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
     <div class="row">
       <button class="btn ghost" onclick="refreshSummary(true)">↻ Actualizează</button>
       <button class="btn ghost" id="btn-entry-back" onclick="entryBack()">Ieși</button>
+    </div>
+    <div class="bagbar" id="bagbar">
+      <button class="undo" id="btn-undo" onclick="undoLast()" disabled title="Anulează ultima atingere">↶</button>
+      <div class="info" id="bag-info">Sacoșă goală</div>
+      <button class="btn pri fit" id="btn-bag-save" onclick="saveBag()" disabled>✓ Salvează</button>
     </div>
   </section>
 
@@ -380,10 +419,13 @@ async function flushQueue() {
         Q.shift(); FAILED.unshift(Object.assign({}, it, { error: 'Aparține unei ture anterioare — anunță coordonatorul.', code: 'OTHER_SESSION' })); saveQ(); continue;
       }
       try {
-        const d = await api('addEntry', { session_id: it.session_id, entry: it.entry });
+        const d = it.entries
+          ? await api('addEntries', { session_id: it.session_id, bag_id: it.bag_id, entries: it.entries })
+          : await api('addEntry', { session_id: it.session_id, entry: it.entry });
         Q.shift(); saveQ();
         if (SUMMARY && d.agg && it.session_id === curSid()) { SUMMARY.agg = d.agg; renderSummary(); }
-        toast(d.duplicate ? 'Era deja salvată ✓' : 'Salvat ✓ ' + it.label, 'ok');
+        const dup = it.entries ? d.saved === 0 : d.duplicate;
+        toast(dup ? 'Era deja salvată ✓' : 'Salvat ✓ ' + it.label, 'ok');
       } catch (e) {
         if (e.net || e.code === 'BUSY' || e.code === 'SERVER' || e.code === 'CONFIG') { it.tries = (it.tries || 0) + 1; saveQ(); break; }
         Q.shift(); FAILED.unshift(Object.assign({}, it, { error: e.message, code: e.code })); saveQ();
@@ -417,7 +459,7 @@ async function init() {
   flushQueue();
 }
 // Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
-const MIN_API_VERSION = '1.1.0';
+const MIN_API_VERSION = '1.2.0';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
 let API_OK = true, BOOT_STALE = '';
 // Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
@@ -430,6 +472,7 @@ function normalizeBoot(b) {
     if (!(Number(c.density) > 0)) c.density = 1;
     c.description = c.description || '';
   });
+  b.presets = Array.isArray(b.presets) ? b.presets : [];
   (b.packaging || []).forEach(p => { p.categories = p.categories || ['*']; p.quick_values = p.quick_values || []; p.default_measure = p.default_measure || ''; });
   return b;
 }
@@ -448,6 +491,7 @@ function applyBoot() {
   $('#home-title').textContent = BOOT.campaign_name;
   $('#home-days').textContent = 'Zilele campaniei: ' + BOOT.campaign_days.join(', ') + (BOOT.test_mode ? ' — MOD TEST ACTIV' : '');
   renderCats();
+  if ($('#scr-entry').classList.contains('on')) renderBag();
 }
 
 /* ============================================================ VOLUNTAR === */
@@ -581,33 +625,153 @@ function sessionWritable() {
   if (S.lvl === 'VOL' && Date.now() + clockOffset > s.deadline_ms) return false;
   return true;
 }
-async function reviewEntry() {
+/* ================================================ SACOȘA (introducere rapidă) === */
+let BAG = LS.get('bpa_bag_v1', { sid: null, no: 0, lines: [] });
+const saveBag_ = () => LS.set('bpa_bag_v1', BAG);
+function bagForSession() { if (BAG.sid !== curSid()) { BAG = { sid: curSid(), no: BAG.no || 0, lines: [] }; saveBag_(); } return BAG; }
+function lineCalc(l) {
+  const c = cat(l.category_id), p = pack(l.pack_id);
+  const total = r3((l.measure === 'PIECE' ? 1 : l.unit_qty) * l.units_per_pack * l.count);
+  const density = l.measure === 'VOLUME' ? ((c && c.density) || 1) : 1;
+  const totalKg = l.measure === 'PIECE' ? 0 : r3(total / 1000 * density);
+  const large = l.measure === 'PIECE' ? total > BOOT.large_entry_pcs : total / 1000 > BOOT.large_entry_kg;
+  let err = '';
+  if (!c || !p) err = 'Categorie/ambalaj indisponibil';
+  else if (l.measure !== 'PIECE' && (l.unit_qty < p.min_unit || l.unit_qty > p.max_unit)) err = `Gramaj în afara intervalului ${fmtUnit(p.min_unit, l.measure)}–${fmtUnit(p.max_unit, l.measure)}`;
+  else if (l.count < 1 || l.count > (BOOT.max_count || 300)) err = 'Număr de bucăți invalid';
+  return { c, p, total, totalKg, large, err };
+}
+function lineLabel(l) {
+  if (l.label) return l.label;
+  const c = cat(l.category_id), p = pack(l.pack_id);
+  return (c ? c.name : l.category_id) + ' · ' + (p ? p.name : l.pack_id) + (l.measure !== 'PIECE' ? ' ' + fmtUnit(l.unit_qty, l.measure) : '');
+}
+function canWrite() {
+  if (!API_OK) { toast('Serverul are o versiune veche — vezi mesajul roșu de sus.', 'err'); return false; }
+  if (!sessionWritable()) { toast('Tura nu mai acceptă introduceri.', 'err'); return false; }
+  return true;
+}
+function addLine(l) {
+  if (!canWrite()) return;
+  const b = bagForSession();
+  const same = b.lines.find(x => x.category_id === l.category_id && x.pack_id === l.pack_id && x.measure === l.measure && x.unit_qty === l.unit_qty && x.units_per_pack === l.units_per_pack);
+  let target = same;
+  if (same) same.count += l.count; else { target = Object.assign({ entry_id: uuid() }, l); b.lines.push(target); }
+  b.hist = (b.hist || []).concat([{ id: target.entry_id, n: l.count }]).slice(-50);
+  saveBag_(); renderBag();
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+  const bar = $('#bagbar'); bar.classList.remove('pulse'); void bar.offsetWidth; bar.classList.add('pulse');
+}
+function tapPreset(id) {
+  const p = (BOOT.presets || []).find(x => x.id === id); if (!p) return;
+  addLine({ preset_id: p.id, label: p.label, category_id: p.category_id, pack_id: p.pack_id, measure: p.measure, unit_qty: p.unit_qty, units_per_pack: p.units_per_pack, count: 1 });
+}
+function renderPresets() {
+  const list = (BOOT && BOOT.presets) || [];
+  $('#quick-card').classList.toggle('hidden', !list.length);
+  const counts = {};
+  bagForSession().lines.forEach(l => { if (l.preset_id && !l.label_edited) counts[l.preset_id] = (counts[l.preset_id] || 0) + l.count; });
+  $('#presets').innerHTML = list.map(p => { const c = cat(p.category_id); return `<button type="button" class="pbtn ${counts[p.id] ? 'in' : ''}" data-p="${esc(p.id)}">${esc(p.label)}<small>${esc(c ? c.name : '')}</small>${counts[p.id] ? `<span class="badge">${counts[p.id]}</span>` : ''}</button>`; }).join('');
+  $('#presets').querySelectorAll('button').forEach(btn => btn.onclick = () => tapPreset(btn.dataset.p));
+}
+function renderBag() {
+  const b = bagForSession();
+  let kg = 0, pcs = 0, n = 0;
+  $('#bag-lines').innerHTML = b.lines.length ? b.lines.map((l, i) => {
+    const r = lineCalc(l); kg += r.totalKg; n += l.count; if (l.measure === 'PIECE') pcs += r.total;
+    const det = l.measure === 'PIECE' ? `${l.count} buc` : `${l.count}${l.units_per_pack > 1 ? '×' + l.units_per_pack : ''} × ${fmtUnit(l.unit_qty, l.measure)} = ${fmtQty(r.total, l.measure)}${l.measure === 'VOLUME' ? ' ≈ ' + nf3(r.totalKg) + ' kg' : ''}`;
+    return `<div class="bagl"><div class="main" onclick="editLine(${i})"><b>${esc(lineLabel(l))}</b><div class="sub" ${r.err ? 'style="color:var(--err)"' : ''}>${esc(r.err || det)}${r.large ? ' · ⚠ cantitate mare' : ''} ✎</div></div>
+      <button class="qbtn" onclick="stepLine(${i},-1)">−</button><span class="qn">${l.count}</span><button class="qbtn" onclick="stepLine(${i},1)">+</button></div>`;
+  }).join('') : '<p class="muted" style="margin:8px 0 0">Atinge produsele din listă pe măsură ce le scoți din sacoșă.</p>';
+  $('#btn-bag-clear').classList.toggle('hidden', !b.lines.length);
+  b.hist = (b.hist || []).filter(h => b.lines.some(l => l.entry_id === h.id));
+  const lastH = b.hist[b.hist.length - 1], lastL = lastH && b.lines.find(l => l.entry_id === lastH.id);
+  $('#bag-info').innerHTML = b.lines.length ? `<b>${nf3(kg)} kg</b>${pcs ? ' + ' + nf3(pcs) + ' buc' : ''} · ${n} produse<span class="last">${lastL ? 'ultimul: ' + esc(lineLabel(lastL)) + ' (×' + lastL.count + ')' : 'sacoșa #' + ((b.no || 0) + 1)}</span>` : 'Sacoșă goală';
+  $('#btn-undo').disabled = !b.hist.length;
+  $('#btn-bag-save').disabled = !b.lines.length || b.lines.some(l => lineCalc(l).err);
+  renderPresets();
+}
+// anulează ultima adăugare (atingere greșită), fără să caute linia în listă
+function undoLast() {
+  const b = bagForSession(), h = (b.hist || []).pop(); if (!h) return;
+  const i = b.lines.findIndex(l => l.entry_id === h.id);
+  if (i >= 0) { b.lines[i].count -= h.n; if (b.lines[i].count < 1) b.lines.splice(i, 1); }
+  saveBag_(); renderBag(); toast('Anulat', '', 900);
+}
+function stepLine(i, d) {
+  const b = bagForSession(), l = b.lines[i]; if (!l) return;
+  l.count += d;
+  if (l.count < 1) b.lines.splice(i, 1);
+  saveBag_(); renderBag();
+}
+async function editLine(i) {
+  const b = bagForSession(), l = b.lines[i]; if (!l) return;
+  const big = l.measure !== 'PIECE' && l.unit_qty >= 1000;
+  const unitLbl = l.measure === 'VOLUME' ? (big ? 'L' : 'ml') : (big ? 'kg' : 'g');
+  const r = await modal('Corectează linia', `<p><b>${esc(lineLabel(l))}</b></p>
+    ${l.measure !== 'PIECE' ? `<label>${l.measure === 'VOLUME' ? 'Volum' : 'Gramaj'} pe bucată (${unitLbl}) — ca pe etichetă</label><input id="el-u" inputmode="decimal" value="${big ? l.unit_qty / 1000 : l.unit_qty}">` : ''}
+    <label>Număr de bucăți</label><input id="el-c" inputmode="numeric" value="${l.count}">`,
+    [{ label: 'Șterge linia', value: 'del', cls: 'err' }, { label: 'Renunț', value: 0 },
+     { label: 'OK', value: 'ok', cls: 'pri', collect: bx => ({ u: bx.querySelector('#el-u') ? parseNum(bx.querySelector('#el-u').value) : 1, c: parseInt(bx.querySelector('#el-c').value, 10) }) }]);
+  if (r.value === 'del') { b.lines.splice(i, 1); saveBag_(); renderBag(); return; }
+  if (r.value !== 'ok') return;
+  if (!(r.data.c >= 1)) return toast('Număr de bucăți invalid.', 'warn');
+  const nu = l.measure === 'PIECE' ? 1 : r3(r.data.u * (big ? 1000 : 1));
+  if (!(nu > 0)) return toast('Valoare invalidă.', 'warn');
+  if (nu !== l.unit_qty && l.label) { l.label = l.label.replace(/\s*\d+([.,]\d+)?\s*(kg|g|ml|L)\b/i, '') + ' ' + fmtUnit(nu, l.measure); l.label_edited = true; }
+  l.unit_qty = nu; l.count = r.data.c;
+  saveBag_(); renderBag();
+}
+async function clearBag() {
+  const b = bagForSession(); if (!b.lines.length) return;
+  const r = await modal('Golești sacoșa?', '<p>Liniile nesalvate se pierd.</p>', [{ label: 'Nu', value: 0 }, { label: 'Golește', value: 1, cls: 'err' }]);
+  if (r.value) { b.lines = []; b.hist = []; saveBag_(); renderBag(); }
+}
+function addFormToBag() {
   const r = calc(); if (!r.ok) return;
-  let body = `<div class="calc good" style="font-size:18px">${esc(r.c.name)}<br>${esc(r.p.name)}<br><b>${esc(calcText(r))}</b></div>`;
-  if (r.large) body += `<label class="check"><input type="checkbox" id="chk-large"> Confirm: cantitatea de ${esc(fmtQty(r.total, r.m))} este corectă (am verificat g/kg și numărul).</label>`;
-  const res = await modal('Verifică înainte de salvare', body, [
-    { label: 'Corectez', value: 'no' },
-    { label: 'Salvează', value: 'yes', cls: 'pri', validate: box => { if (r.large && !box.querySelector('#chk-large').checked) { toast('Bifează confirmarea pentru cantitate mare.', 'warn'); return false; } return true; } }
-  ]);
-  if (res.value !== 'yes') return;
-  const id = uuid();
-  Q.push({ id, session_id: curSid(), label: r.c.name + ' ' + fmtQty(r.total, r.m), created: Date.now(), tries: 0,
-    view: { category_name: r.c.name, pack_name: r.p.name, total_base: r.total, total_kg: r.totalKg, measure: r.m, count: r.count },
-    entry: { entry_id: id, category_id: r.c.id, pack_id: r.p.id, measure: r.m, unit_qty: r.unit, units_per_pack: r.upp, count: r.count, client_ts: new Date().toISOString(), confirm_large: !!r.large } });
-  saveQ();
+  addLine({ category_id: r.c.id, pack_id: r.p.id, measure: r.m, unit_qty: r.unit, units_per_pack: r.upp, count: r.count });
   $('#f-count').value = ''; if (r.p.is_multi) $('#f-upp').value = '';
-  const btn = $('#btn-review'); btn.disabled = true; // cooldown anti dublu-tap
-  setTimeout(() => calc(), 1500);
-  calc(); btn.disabled = true; renderSummary(); renderNet();
+  calc(); toast('Adăugat în sacoșă', 'ok', 1200);
+}
+function toggleForm(force) {
+  const open = force !== undefined ? force : $('#form-body').classList.contains('hidden');
+  $('#form-body').classList.toggle('hidden', !open); $('#form-arrow').textContent = open ? '▲' : '▼';
+}
+let bagSaving = false;
+async function saveBag() {
+  const b = bagForSession();
+  if (!b.lines.length || bagSaving || !canWrite()) return;
+  const calcs = b.lines.map(lineCalc);
+  if (calcs.some(c => c.err)) return toast('Corectează liniile marcate cu roșu.', 'warn');
+  const large = b.lines.filter((l, i) => calcs[i].large);
+  if (large.length) {
+    const r = await modal('Cantitate mare în sacoșă', `<p>${large.map(l => esc(lineLabel(l)) + ' × ' + l.count).join('<br>')}</p><label class="check"><input type="checkbox" id="chk-large"> Am verificat: cantitățile sunt corecte.</label>`,
+      [{ label: 'Corectez', value: 0 }, { label: 'Salvează', value: 1, cls: 'pri', validate: bx => bx.querySelector('#chk-large').checked || (toast('Bifează confirmarea.', 'warn'), false) }]);
+    if (!r.value) return;
+  }
+  bagSaving = true; $('#btn-bag-save').disabled = true; // cooldown anti dublu-tap
+  const kg = calcs.reduce((x, c) => x + c.totalKg, 0);
+  b.no = (b.no || 0) + 1;
+  const bagId = 'B-' + uuid().slice(0, 13);
+  Q.push({ id: bagId, bag_id: bagId, session_id: curSid(), created: Date.now(), tries: 0,
+    label: `Sacoșa #${b.no} · ${nf3(kg)} kg`,
+    view: { lines: b.lines.map((l, i) => ({ label: lineLabel(l), count: l.count, total_kg: calcs[i].totalKg, category_id: l.category_id })), total_kg: kg },
+    entries: b.lines.map((l, i) => ({ entry_id: l.entry_id, category_id: l.category_id, pack_id: l.pack_id, measure: l.measure, unit_qty: l.unit_qty,
+      units_per_pack: l.units_per_pack, count: l.count, client_ts: new Date().toISOString(), confirm_large: calcs[i].large })),
+    bag_lines: b.lines.map(l => Object.assign({}, l)) });
+  b.lines = []; b.hist = []; saveQ(); saveBag_();
+  renderBag(); renderSummary(); renderNet();
+  if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (e) {}
+  setTimeout(() => { bagSaving = false; renderBag(); }, 1200);
   flushQueue();
-  $('#f-count').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /* ======================================================= REZUMAT TURĂ === */
 async function goEntry() {
   if (!BOOT) { toast('Configurarea nu e încărcată. Verifică conexiunea.', 'err'); }
   $('#btn-entry-back').textContent = S.lvl === 'VOL' ? 'Ieși din tură' : '← Înapoi la magazin';
-  show('scr-entry'); renderCats(); renderSummary(); await refreshSummary();
+  show('scr-entry'); renderCats(); renderBag(); renderSummary(); await refreshSummary();
 }
 async function refreshSummary(manual) {
   const sid = curSid(); if (!sid || !S.token) return;
@@ -636,22 +800,29 @@ function renderSummary() {
     if (s.status === 'FROZEN') ban = `<div class="banner warn">Tura a fost închisă (PV ${esc(s.pv_number)}). Nu se mai pot adăuga donații.${S.lvl === 'VOL' ? '<br><button class="btn pri" style="margin-top:8px" onclick="logout()">Intră în tura următoare</button>' : ''}</div>`;
     else if (s.status === 'REOPENED_AUDIT') ban = `<div class="banner warn">Sesiune redeschisă pentru audit — modificări doar de către administrator.</div>`;
     $('#ses-banner').innerHTML = ban;
-    $('#entry-form').classList.toggle('hidden', s.status === 'FROZEN');
+    ['#entry-form', '#quick-card', '#bag-card', '#bagbar'].forEach(id => $(id).classList.toggle('hidden', s.status === 'FROZEN' || (id === '#quick-card' && !((BOOT && BOOT.presets) || []).length)));
   }
   const agg = SUMMARY ? SUMMARY.agg : { cats: {}, active: 0, voided: 0, recent: [] };
   const pendBy = {};
-  pend.forEach(q => { pendBy[q.entry.category_id] = (pendBy[q.entry.category_id] || 0) + 1; });
+  pend.forEach(q => (q.entries || [q.entry]).forEach(e => { pendBy[e.category_id] = (pendBy[e.category_id] || 0) + 1; }));
   const tt = { kg: 0 };
   $('#sum-tot').innerHTML = (BOOT ? BOOT.categories : []).map(c => {
     const a = agg.cats[c.id]; if (a && a.on_pv) tt.kg += a.total_kg;
     return `<div>${esc(c.name)} <span class="muted">(${a ? a.entries : 0})</span></div><div class="v">${fmtCat(a, c)}${pendBy[c.id] ? `<br><small class="muted">+${pendBy[c.id]} în coadă</small>` : ''}</div>`;
   }).join('') + `<div><b>TOTAL GENERAL (PV)</b></div><div class="v"><b>${nf3(tt.kg)} kg</b></div>`;
-  $('#sum-count').textContent = `${agg.active} intrări salvate` + (agg.voided ? ` · ${agg.voided} anulate` : '') + (pend.length ? ` · ${pend.length} în așteptare` : '');
-  const pendHtml = pend.slice().reverse().map(q => `<li><div class="main">${esc(q.view.category_name)} · ${esc(q.view.pack_name)}<div class="sub">${q.view.count} buc · ${esc(fmtQty(q.view.total_base, q.view.measure))}${q.view.measure === 'VOLUME' ? ' ≈ ' + nf3(q.view.total_kg) + ' kg' : ''}</div></div><span class="pill PENDING">în coadă</span></li>`).join('');
+  $('#sum-count').textContent = (agg.bags ? `${agg.bags} sacoșe · ` : '') + `${agg.active} linii salvate` + (agg.voided ? ` · ${agg.voided} anulate` : '') + (pend.length ? ` · ${pend.length} în așteptare` : '');
+  const pendHtml = pend.slice().reverse().map(q => q.entries ? `<li><div class="main"><b>${esc(q.label)}</b><div class="sub">${q.view.lines.map(l => esc(l.label) + ' ×' + l.count).join(', ')}</div></div><span class="pill PENDING">în coadă</span></li>` : `<li><div class="main">${esc(q.view.category_name)} · ${esc(q.view.pack_name)}<div class="sub">${q.view.count} buc · ${esc(fmtQty(q.view.total_base, q.view.measure))}${q.view.measure === 'VOLUME' ? ' ≈ ' + nf3(q.view.total_kg) + ' kg' : ''}</div></div><span class="pill PENDING">în coadă</span></li>`).join('');
   const recHtml = (agg.recent || []).map(e => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}<div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}${e.measure === 'VOLUME' ? ' ≈ ' + nf3(e.total_kg) + ' kg' : ''}</b> · ${esc(e.added_by_name)}</div></div>${e.status === 'VOIDED' ? pill('VOIDED') : ''}</li>`).join('');
   $('#sum-recent').innerHTML = pendHtml + recHtml || '<li class="muted">Nicio intrare încă.</li>';
   $('#failed-box').innerHTML = FAILED.length ? `<div class="banner err">Intrări NESALVATE pe acest telefon (${FAILED.length}):</div><ul class="list">${FAILED.map((f, i) =>
-    `<li><div class="main">${esc(f.label)}<div class="sub">${esc(f.error)}</div></div><button class="btn sm" onclick="retryFailed(${i})">Reîncearcă</button><button class="btn sm ghost" onclick="dropFailed(${i})">✕</button></li>`).join('')}</ul>` : '';
+    `<li><div class="main">${esc(f.label)}<div class="sub">${esc(f.error)}</div></div>${f.bag_lines ? `<button class="btn sm" onclick="editFailed(${i})">Corectează</button>` : ''}<button class="btn sm" onclick="retryFailed(${i})">Reîncearcă</button><button class="btn sm ghost" onclick="dropFailed(${i})">✕</button></li>`).join('')}</ul>` : '';
+}
+// sacoșă respinsă (ex. linie invalidă): liniile revin în sacoșa curentă pentru corectare
+function editFailed(i) {
+  const f = FAILED[i]; if (!f || !f.bag_lines) return;
+  if (f.session_id !== curSid()) return toast('Sacoșa aparține altei ture.', 'warn');
+  const b = bagForSession(); b.lines = b.lines.concat(f.bag_lines); FAILED.splice(i, 1);
+  saveQ(); saveBag_(); renderBag(); renderSummary(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function retryFailed(i) { const f = FAILED.splice(i, 1)[0]; delete f.error; delete f.code; Q.push(f); saveQ(); renderSummary(); flushQueue(); }
 async function dropFailed(i) {
@@ -664,11 +835,13 @@ function entryBack() {
 }
 async function logout(force) {
   const mine = Q.filter(q => S.lvl !== 'VOL' || q.session_id === S.sid);
-  if (!force && mine.length) {
-    const r = await modal('Ai intrări netrimise', `<p>${mine.length} intrări sunt încă în coada acestui telefon. Dacă ieși acum, ele vor fi marcate ca nesalvate.</p>`, [{ label: 'Rămân', value: 0, cls: 'pri' }, { label: 'Ies oricum', value: 1, cls: 'err' }]);
+  const bagN = BAG && BAG.sid === curSid() ? BAG.lines.length : 0;
+  if (!force && (mine.length || bagN)) {
+    const r = await modal('Ai date netrimise', `<p>${mine.length ? mine.length + ' sacoșe/intrări sunt încă în coada acestui telefon. ' : ''}${bagN ? 'Sacoșa curentă are ' + bagN + ' linii nesalvate. ' : ''}Dacă ieși acum, se pierd.</p>`, [{ label: 'Rămân', value: 0, cls: 'pri' }, { label: 'Ies oricum', value: 1, cls: 'err' }]);
     if (!r.value) return;
   }
   S = {}; saveS(); SUMMARY = null; STORE = null; JOIN_CODE = '';
+  BAG = { sid: null, no: 0, lines: [] }; saveBag_();
   show('scr-home');
 }
 
@@ -799,7 +972,7 @@ function prefill(e) {
     if (e.measure !== 'PIECE') $('#f-unit').value = String(e.unit_qty);
     if (e.units_per_pack > 1) $('#f-upp').value = String(e.units_per_pack);
     $('#f-count').value = String(e.count); calc();
-    toast('Corectează valorile și salvează.', 'warn');
+    toggleForm(true); toast('Corectează valorile, adaugă în sacoșă și salvează sacoșa.', 'warn');
   }, 100);
 }
 async function substituteFlow(sid) {
