@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3b2d">
+<meta name="robots" content="noindex">
+<title>Calculator Donații — Banca pentru Alimente</title>
+<style>
+:root{--bg:#f3f0e8;--card:#fff;--ink:#1c1c1a;--muted:#66645e;--line:#e0dbcf;--pri:#1f6b45;--pri-d:#154d31;--pri-l:#e3f1e8;
+--warn:#a65308;--warn-l:#fdf0dc;--err:#b42318;--err-l:#fde8e6;--ok:#15803d;--r:14px;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+header.top{position:sticky;top:0;z-index:20;background:#1f3b2d;color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+header.top .wrap{padding:0;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brand{font-weight:700;font-size:15px;line-height:1.2}.brand small{display:block;font-weight:400;opacity:.8;font-size:12px}
+.net{font-size:12px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.15);white-space:nowrap}
+.net.off{background:#b42318}.net.q{background:#a65308}
+.scr{display:none}.scr.on{display:block}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin:10px 0}
+h1{font-size:22px;margin:8px 0 4px}h2{font-size:18px;margin:4px 0 10px}h3{font-size:15px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+p.muted,.muted{color:var(--muted);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:18px;padding:12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)}
+textarea{font-size:16px;min-height:80px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;min-height:48px;cursor:pointer;background:#e9e5da;color:var(--ink)}
+.btn.pri{background:var(--pri);color:#fff}.btn.pri:active{background:var(--pri-d)}
+.btn.warn{background:var(--warn);color:#fff}.btn.err{background:var(--err);color:#fff}
+.btn.ghost{background:transparent;border:2px solid var(--line)}
+.btn.big{width:100%;min-height:58px;font-size:18px;margin-top:14px}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:stretch}.row>*{flex:1}.row .fit{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;min-height:64px;font:inherit;font-weight:600;text-align:left;cursor:pointer;color:var(--ink)}
+.tile.sel{border-color:var(--pri);background:var(--pri-l);box-shadow:inset 0 0 0 1px var(--pri)}
+.tile small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.chip.sel{border-color:var(--pri);background:var(--pri-l)}
+.seg{display:flex;flex:0 0 auto;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:#fff;font:inherit;font-weight:700;padding:0 16px;min-width:56px;cursor:pointer}
+.seg button.sel{background:var(--pri);color:#fff}
+.stepper{display:flex;gap:8px}.stepper button{flex:0 0 64px;font-size:28px;font-weight:700;border:0;border-radius:12px;background:#e9e5da;cursor:pointer}
+.stepper input{text-align:center;font-size:24px;font-weight:700}
+.calc{margin-top:14px;padding:14px;border-radius:12px;background:#f7f5ef;border:2px dashed var(--line);font-size:17px;min-height:56px}
+.calc b{font-size:22px}.calc.bad{background:var(--err-l);border-color:var(--err);color:var(--err)}.calc.good{background:var(--pri-l);border-color:var(--pri)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#e9e5da}
+.pill.OPEN{background:var(--pri-l);color:var(--pri-d)}.pill.FROZEN{background:#dfe7f5;color:#1e3a6e}.pill.REOPENED_AUDIT{background:var(--warn-l);color:var(--warn)}
+.pill.EMIS{background:#dfe7f5;color:#1e3a6e}.pill.CONFIRMAT{background:var(--pri-l);color:var(--pri-d)}.pill.IN_REVIZIE{background:var(--warn-l);color:var(--warn)}.pill.INLOCUIT{background:#eee;color:#777;text-decoration:line-through}
+.pill.VOIDED{background:var(--err-l);color:var(--err)}.pill.ACTIVE{background:var(--pri-l);color:var(--pri-d)}.pill.PENDING{background:var(--warn-l);color:var(--warn)}
+.tot{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px}.tot .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.list{list-style:none;margin:0;padding:0}.list li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.list li:last-child{border-bottom:0}.list .main{flex:1;min-width:0}.list .sub{font-size:13px;color:var(--muted)}
+.code{font-size:40px;font-weight:800;letter-spacing:.12em;text-align:center;font-variant-numeric:tabular-nums;padding:6px;background:#f7f5ef;border-radius:12px}
+.banner{padding:12px;border-radius:12px;margin:10px 0;font-weight:600}.banner.warn{background:var(--warn-l);color:var(--warn)}.banner.err{background:var(--err-l);color:var(--err)}.banner.ok{background:var(--pri-l);color:var(--pri-d)}
+.hidden{display:none!important}
+.team-btn{width:100%;text-align:left;margin:6px 0}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll-x{overflow-x:auto}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+#modal.on{display:flex}
+#modal .box{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#modal .acts{display:flex;gap:8px;margin-top:14px}#modal .acts .btn{flex:1}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0}.check input{width:26px;height:26px;flex:0 0 26px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:92vw}
+#toast div{background:#1c1c1a;color:#fff;padding:12px 16px;border-radius:12px;margin-top:6px;box-shadow:var(--sh);font-weight:600}
+#toast div.ok{background:var(--ok)}#toast div.err{background:var(--err)}#toast div.warn{background:var(--warn)}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+
+/* ======================= PROCES-VERBAL (ecran + print) ======================= */
+.pv{background:#fff;color:#000;padding:18px;font-family:"Times New Roman",Georgia,serif;font-size:14px;line-height:1.35;border-radius:6px}
+.pv .hd{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #000;padding-bottom:8px}
+.pv h2{text-align:center;font-size:17px;margin:14px 0 2px;letter-spacing:.03em}
+.pv .sub{text-align:center;margin:0 0 12px}
+.pv table{width:100%;border-collapse:collapse;margin:8px 0}
+.pv th,.pv td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top}
+.pv td.n,.pv th.n{text-align:right;font-variant-numeric:tabular-nums}
+.pv .meta td:first-child{width:38%;font-weight:700;background:#f3f3f3}
+.pv .totrow td{font-weight:700;background:#f3f3f3}
+.pv .sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:22px}
+.pv .sig div{border-top:1px solid #000;padding-top:4px;min-height:70px;font-size:12px;text-align:center}
+.pv .foot{margin-top:14px;font-size:11px;color:#333;border-top:1px solid #999;padding-top:6px}
+.pv .stamp{display:inline-block;border:2px solid #000;padding:2px 8px;font-weight:700}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff;padding:0}
+  body *{visibility:hidden}
+  #pv-doc,#pv-doc *{visibility:visible}
+  #pv-doc{position:absolute;left:0;top:0;width:100%}
+  .pv{padding:0;border-radius:0}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand" id="hdr-brand">Calculator Donații<small id="hdr-sub">Banca pentru Alimente</small></div>
+  <span class="net" id="net">●</span>
+</div></header>
+
+<main class="wrap">
+  <div id="cfg-missing" class="banner err hidden">Aplicația nu este configurată: setează <code>API_URL</code> în index.html (URL-ul Web App „/exec”).</div>
+
+  <!-- ===================== HOME ===================== -->
+  <section class="scr" id="scr-home">
+    <h1 id="home-title">Colecta de alimente</h1>
+    <p class="muted" id="home-days"></p>
+    <button class="btn pri big" onclick="goJoin()">Sunt voluntar / elev</button>
+    <button class="btn ghost big" onclick="show('scr-staff-login')">Sunt coordonator / admin</button>
+    <p class="muted" style="margin-top:18px">Ai nevoie de codul turei, primit de la coordonatorul de tură.</p>
+  </section>
+
+  <!-- ===================== JOIN (voluntar) ===================== -->
+  <section class="scr" id="scr-join">
+    <h1>Intră în tură</h1>
+    <div class="card">
+      <label for="join-code">Codul turei (6 caractere)</label>
+      <input id="join-code" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="ex. K7P2QX" style="text-transform:uppercase;font-size:26px;letter-spacing:.15em;text-align:center">
+      <button class="btn pri big" id="btn-join" onclick="doJoin()">Continuă</button>
+    </div>
+    <div class="card hidden" id="join-team">
+      <h2 id="join-store"></h2>
+      <p class="muted">Alege-ți numele din echipa turei:</p>
+      <div id="join-list"></div>
+      <p class="muted">Nu te găsești? Cere coordonatorului să te adauge ca înlocuitor, apoi apasă din nou „Continuă”.</p>
+    </div>
+    <button class="btn ghost big" onclick="show('scr-home')">Înapoi</button>
+  </section>
+
+  <!-- ===================== ENTRY (introducere donații) ===================== -->
+  <section class="scr" id="scr-entry">
+    <div class="card" id="ses-card">
+      <div class="row" style="align-items:center"><div><b id="ses-store"></b><div class="muted" id="ses-meta"></div></div><span class="fit pill" id="ses-status"></span></div>
+      <div id="ses-time" class="muted" style="margin-top:6px"></div>
+    </div>
+    <div id="ses-banner"></div>
+
+    <div class="card" id="entry-form">
+      <h2>Adaugă donație</h2>
+      <label>1. Categoria</label>
+      <div id="f-cats" class="grid2"></div>
+      <div id="f-packs-wrap" class="hidden"><label>2. Ambalaj</label><div id="f-packs" class="chips"></div></div>
+      <div id="f-unit-wrap" class="hidden">
+        <label id="f-unit-label">3. Gramaj unitar</label>
+        <div class="row"><input id="f-unit" inputmode="decimal" autocomplete="off" placeholder="ex. 500"><div class="seg fit"><button id="u-small" type="button">g</button><button id="u-big" type="button">kg</button></div></div>
+        <div id="f-quick" class="chips" style="margin-top:8px"></div>
+      </div>
+      <div id="f-upp-wrap" class="hidden"><label>Bucăți într-un bax</label><input id="f-upp" inputmode="numeric" autocomplete="off" placeholder="ex. 12"></div>
+      <div id="f-count-wrap" class="hidden">
+        <label id="f-count-label">4. Număr de bucăți</label>
+        <div class="stepper"><button type="button" id="c-minus">−</button><input id="f-count" inputmode="numeric" autocomplete="off" placeholder="0"><button type="button" id="c-plus">+</button></div>
+      </div>
+      <div id="f-calc" class="calc muted">Alege categoria și ambalajul.</div>
+      <button class="btn pri big" id="btn-review" disabled onclick="reviewEntry()">Verifică și salvează</button>
+    </div>
+
+    <div class="card">
+      <h2>Totalul turei</h2>
+      <div id="sum-tot" class="tot"></div>
+      <div class="muted" id="sum-count" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>Ultimele intrări</h2>
+      <ul class="list" id="sum-recent"></ul>
+      <div id="failed-box"></div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" onclick="refreshSummary(true)">↻ Actualizează</button>
+      <button class="btn ghost" id="btn-entry-back" onclick="entryBack()">Ieși</button>
+    </div>
+  </section>
+
+  <!-- ===================== STAFF LOGIN ===================== -->
+  <section class="scr" id="scr-staff-login">
+    <h1>Coordonator / Admin</h1>
+    <div class="card">
+      <label for="st-id">ID personal</label>
+      <input id="st-id" autocomplete="username" autocapitalize="characters" placeholder="ex. V0012" style="text-transform:uppercase">
+      <label for="st-pin">PIN (6 cifre)</label>
+      <input id="st-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+      <button class="btn pri big" onclick="doStaffLogin()">Intră</button>
+    </div>
+    <button class="btn ghost big" onclick="show('scr-home')">Înapoi</button>
+  </section>
+
+  <!-- ===================== STORES ===================== -->
+  <section class="scr" id="scr-stores">
+    <div class="row" style="align-items:center"><h1 id="st-hello">Magazine</h1><button class="btn sm ghost fit" onclick="logout()">Ieșire</button></div>
+    <div id="admin-tools" class="card hidden">
+      <h2>Administrare</h2>
+      <div class="grid2">
+        <button class="btn" onclick="goDashboard()">📊 Centralizator</button>
+        <button class="btn" onclick="exportParticipation()">⬇ Participare (CSV)</button>
+        <button class="btn" onclick="setPinFlow()">🔑 Setează PIN</button>
+        <button class="btn" onclick="goStores()">↻ Reîncarcă</button>
+      </div>
+    </div>
+    <div id="stores-list"></div>
+    <button class="btn ghost big hidden" id="btn-coord-dash" onclick="goDashboard()">📊 Totalurile magazinelor mele</button>
+  </section>
+
+  <!-- ===================== STORE PANEL ===================== -->
+  <section class="scr" id="scr-store">
+    <div class="row" style="align-items:center"><div><h1 id="sp-name"></h1><div class="muted" id="sp-meta"></div></div><button class="btn sm ghost fit" onclick="goStores()">← Magazine</button></div>
+    <div id="sp-active"></div>
+    <div id="sp-open" class="card hidden">
+      <h2>Deschide tură nouă</h2>
+      <div class="row"><div><label>Data</label><input id="op-date" type="date"></div><div><label>Tura</label><select id="op-shift"></select></div></div>
+      <div id="op-custom" class="row hidden"><div><label>Început</label><input id="op-start" type="time"></div><div><label>Sfârșit</label><input id="op-end" type="time"></div></div>
+      <button class="btn pri big" onclick="openSessionFlow()">Deschide tura și generează cod</button>
+    </div>
+    <div class="card"><h2>Echipa zilei</h2><ul class="list" id="sp-team"></ul>
+      <button class="btn sm ghost" onclick="substituteFlow(null)" style="margin-top:8px">+ Adaugă înlocuitor (fără sesiune)</button></div>
+    <div class="card"><h2>Sesiuni & PV-uri</h2><ul class="list" id="sp-sessions"></ul></div>
+  </section>
+
+  <!-- ===================== ENTRIES (coordonator) ===================== -->
+  <section class="scr" id="scr-entries">
+    <div class="row" style="align-items:center"><h1>Intrări sesiune</h1><button class="btn sm ghost fit" onclick="goStore(CUR_STORE)">← Înapoi</button></div>
+    <div class="muted" id="en-meta"></div>
+    <div class="card"><ul class="list" id="en-list"></ul></div>
+  </section>
+
+  <!-- ===================== PV ===================== -->
+  <section class="scr" id="scr-pv">
+    <div class="row" style="align-items:center;margin-bottom:8px">
+      <button class="btn sm ghost fit" onclick="goStore(CUR_STORE)">← Înapoi</button>
+      <button class="btn sm pri" onclick="window.print()">🖨 Printează / PDF</button>
+      <button class="btn sm warn hidden" id="pv-confirm" onclick="confirmPVFlow()">✓ Confirmă</button>
+    </div>
+    <div id="pv-banner"></div>
+    <div id="pv-doc"></div>
+  </section>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <section class="scr" id="scr-dash">
+    <div class="row" style="align-items:center"><h1>Centralizator</h1><button class="btn sm ghost fit" onclick="goStores()">← Înapoi</button></div>
+    <div class="muted" id="dash-meta"></div>
+    <div id="dash-body"></div>
+  </section>
+</main>
+
+<div id="modal"><div class="box" id="modal-box"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+ *  CONFIGURARE — singura linie de modificat la publicare
+ * ========================================================================= */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbyN698VbClQ0hpdnu4SPomx7fQH99Jx-ZyYANSL7Fyk7M77gji1jT2-x7G7tzALd7wJ/exec', // ex. https://script.google.com/macros/s/AKfycb.../exec
+  TIMEOUT_MS: 25000
+};
+
+/* ------------------------------------------------------------- stocare ---- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+let S = LS.get('bpa_state_v1', {});          // token, lvl, me, sid, store, entrySid, entryStore
+let BOOT = LS.get('bpa_boot_v1', null);      // categorii, ambalaje, ture
+let Q = LS.get('bpa_queue_v1', []);          // intrări netrimise (offline-safe)
+let FAILED = LS.get('bpa_failed_v1', []);    // intrări respinse definitiv
+let SUMMARY = null, STORE = null, CUR_STORE = null, CUR_PV = null, JOIN_CODE = '';
+let F = { cat: null, pack: null, big: false };
+let clockOffset = 0;
+const saveS = () => LS.set('bpa_state_v1', S);
+const saveQ = () => { LS.set('bpa_queue_v1', Q); LS.set('bpa_failed_v1', FAILED); };
+
+/* ------------------------------------------------------------ utilitare --- */
+const $ = s => document.querySelector(s);
+const NF = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 3 });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r3 = n => Math.round(n * 1000) / 1000;
+const parseNum = s => { const v = String(s || '').trim().replace(/\s/g, '').replace(',', '.'); return v === '' ? NaN : Number(v); };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); })).toUpperCase();
+function fmtQty(base, m) { if (m === 'MASS') return NF.format(base / 1000) + ' kg'; if (m === 'VOLUME') return NF.format(base / 1000) + ' L'; return NF.format(base) + ' buc'; }
+function fmtUnit(q, m) {
+  if (m === 'MASS') return q >= 1000 ? NF.format(q / 1000) + ' kg' : NF.format(q) + ' g';
+  if (m === 'VOLUME') return q >= 1000 ? NF.format(q / 1000) + ' L' : NF.format(q) + ' ml';
+  return '1 buc';
+}
+const STATUS_RO = { OPEN: 'DESCHISĂ', FROZEN: 'ÎNGHEȚATĂ', REOPENED_AUDIT: 'ÎN REVIZIE', EMIS: 'EMIS', CONFIRMAT: 'CONFIRMAT', IN_REVIZIE: 'ÎN REVIZIE', INLOCUIT: 'ÎNLOCUIT', ACTIVE: 'activă', VOIDED: 'ANULATĂ' };
+const ROLE_RO = { ELEV: 'Elev', ADULT: 'Voluntar adult', COORD: 'Coordonator', PROFESOR: 'Profesor', VOLUNTAR: 'Voluntar', COORD_TURA: 'Coordonator tură', RESP_MAGAZIN: 'Responsabil magazin', BUDDY: 'Buddy' };
+const pill = s => `<span class="pill ${esc(s)}">${esc(STATUS_RO[s] || s)}</span>`;
+const cat = id => (BOOT && BOOT.categories || []).find(c => c.id === id);
+const pack = id => (BOOT && BOOT.packaging || []).find(p => p.id === id);
+const isAdmin = () => S.lvl === 'REGIONAL' || S.lvl === 'NATIONAL';
+
+function show(id) { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
+function toast(msg, type, ms) {
+  const d = document.createElement('div'); d.className = type || ''; d.textContent = msg;
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), ms || (type === 'err' ? 6000 : 2600));
+}
+function modal(title, bodyHtml, actions) {
+  return new Promise(resolve => {
+    const box = $('#modal-box');
+    box.innerHTML = `<h2>${esc(title)}</h2><div>${bodyHtml}</div><div class="acts">${actions.map((a, i) => `<button class="btn ${a.cls || ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>`;
+    $('#modal').classList.add('on');
+    box.querySelectorAll('.acts button').forEach(b => b.onclick = () => {
+      const a = actions[+b.dataset.i];
+      if (a.validate && !a.validate(box)) return;
+      const out = { value: a.value, root: box, data: a.collect ? a.collect(box) : null };
+      $('#modal').classList.remove('on'); resolve(out);
+    });
+  });
+}
+async function busy(btn, fn) {
+  const old = btn ? btn.innerHTML : null;
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try { return await fn(); } finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+}
+
+/* ------------------------------------------------------------------ API --- */
+async function api(action, payload) {
+  if (!CONFIG.API_URL || CONFIG.API_URL.indexOf('PUNE_AICI') >= 0) { const e = new Error('API_URL neconfigurat'); e.code = 'CONFIG'; throw e; }
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
+  let res;
+  try {
+    // text/plain = cerere CORS „simplă” → fără preflight; fetch urmează 302-ul Apps Script
+    res = await fetch(CONFIG.API_URL, { method: 'POST', redirect: 'follow', cache: 'no-store', signal: ctrl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: S.token }, payload || {})) });
+  } catch (e) { const er = new Error('Fără conexiune la server.'); er.net = true; throw er; }
+  finally { clearTimeout(t); }
+  let j;
+  try { j = await res.json(); } catch (e) { const er = new Error('Răspuns invalid de la server (' + res.status + ').'); er.net = true; throw er; }
+  if (!j.ok) { const er = new Error(j.message || 'Eroare'); er.code = j.error; er.data = j.data; throw er; }
+  return j.data;
+}
+function handleErr(e) {
+  if (e.code && /^AUTH/.test(e.code)) { toast(e.message, 'err'); logout(true); return; }
+  toast(e.message || 'Eroare', 'err');
+}
+
+/* ------------------------------------------------------- rețea / coadă --- */
+function renderNet() {
+  const n = $('#net'), off = !navigator.onLine;
+  n.className = 'net' + (off ? ' off' : (Q.length ? ' q' : ''));
+  n.textContent = off ? '● offline' + (Q.length ? ' · ' + Q.length + ' în coadă' : '') : (Q.length ? '⏳ ' + Q.length + ' de trimis' : '● online');
+}
+let flushing = false;
+async function flushQueue() {
+  if (flushing || !Q.length || !S.token) { renderNet(); return; }
+  flushing = true; renderNet();
+  try {
+    while (Q.length) {
+      const it = Q[0];
+      if (S.lvl === 'VOL' && it.session_id !== S.sid) {
+        Q.shift(); FAILED.unshift(Object.assign({}, it, { error: 'Aparține unei ture anterioare — anunță coordonatorul.', code: 'OTHER_SESSION' })); saveQ(); continue;
+      }
+      try {
+        const d = await api('addEntry', { session_id: it.session_id, entry: it.entry });
+        Q.shift(); saveQ();
+        if (SUMMARY && d.agg && it.session_id === curSid()) { SUMMARY.agg = d.agg; renderSummary(); }
+        toast(d.duplicate ? 'Era deja salvată ✓' : 'Salvat ✓ ' + it.label, 'ok');
+      } catch (e) {
+        if (e.net || e.code === 'BUSY' || e.code === 'SERVER' || e.code === 'CONFIG') { it.tries = (it.tries || 0) + 1; saveQ(); break; }
+        Q.shift(); FAILED.unshift(Object.assign({}, it, { error: e.message, code: e.code })); saveQ();
+        toast('NESALVAT: ' + e.message, 'err', 8000);
+        if (e.code === 'SESSION_FROZEN' || e.code === 'SESSION_OVERTIME') refreshSummary();
+        if (e.code && /^AUTH/.test(e.code)) break;
+      }
+    }
+  } finally { flushing = false; renderNet(); if ($('#scr-entry').classList.contains('on')) renderSummary(); }
+}
+
+/* ================================================================ BOOT === */
+async function init() {
+  if (!CONFIG.API_URL || CONFIG.API_URL.indexOf('PUNE_AICI') >= 0) $('#cfg-missing').classList.remove('hidden');
+  window.addEventListener('online', () => { renderNet(); flushQueue(); });
+  window.addEventListener('offline', renderNet);
+  setInterval(flushQueue, 20000);
+  setInterval(() => { if ($('#scr-entry').classList.contains('on')) { renderTime(); } }, 30000);
+  setInterval(() => { if ($('#scr-entry').classList.contains('on') && navigator.onLine && !flushing) refreshSummary(); }, 45000);
+  bindForm(); renderNet(); applyBoot();
+  try { BOOT = await api('bootstrap'); LS.set('bpa_boot_v1', BOOT); clockOffset = BOOT.server_ms - Date.now(); applyBoot(); }
+  catch (e) { if (!BOOT) toast('Nu pot încărca configurarea: ' + e.message, 'err'); }
+  if (S.token && S.lvl === 'VOL') goEntry();
+  else if (S.token && S.entrySid) goEntry();
+  else if (S.token) goStores();
+  else show('scr-home');
+  flushQueue();
+}
+function applyBoot() {
+  if (!BOOT) return;
+  $('#hdr-sub').textContent = BOOT.org_name + (BOOT.test_mode ? ' · TEST' : '');
+  $('#home-title').textContent = BOOT.campaign_name;
+  $('#home-days').textContent = 'Zilele campaniei: ' + BOOT.campaign_days.join(', ') + (BOOT.test_mode ? ' — MOD TEST ACTIV' : '');
+  renderCats();
+}
+
+/* ============================================================ VOLUNTAR === */
+function goJoin() { $('#join-team').classList.add('hidden'); $('#join-code').value = JOIN_CODE || ''; show('scr-join'); setTimeout(() => $('#join-code').focus(), 50); }
+async function doJoin() {
+  const code = $('#join-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 4) return toast('Introdu codul turei.', 'warn');
+  JOIN_CODE = code;
+  await busy($('#btn-join'), async () => {
+    try {
+      const d = await api('joinSession', { code });
+      $('#join-store').textContent = d.store.name + ' · ' + d.session.shift_label;
+      $('#join-list').innerHTML = d.team.length ? d.team.map(t =>
+        `<button class="btn team-btn" data-v="${esc(t.volunteer_id)}">${esc(t.display_name)} <small class="muted">${esc(ROLE_RO[t.shift_role] || '')}</small></button>`).join('')
+        : '<p class="banner warn">Echipa acestei ture nu are încă membri. Cere coordonatorului să te adauge.</p>';
+      $('#join-list').querySelectorAll('button').forEach(b => b.onclick = () => pickName(b.dataset.v, b));
+      $('#join-team').classList.remove('hidden');
+    } catch (e) { handleErr(e); }
+  });
+}
+async function pickName(vid, btn) {
+  await busy(btn, async () => {
+    try {
+      const d = await api('volunteerLogin', { code: JOIN_CODE, volunteer_id: vid });
+      S = { token: d.token, lvl: 'VOL', me: d.me, sid: d.session.session_id, store: d.store };
+      saveS(); toast('Bun venit, ' + d.me.display_name + '!', 'ok'); goEntry();
+    } catch (e) { handleErr(e); }
+  });
+}
+const curSid = () => S.lvl === 'VOL' ? S.sid : S.entrySid;
+
+/* ================================================== FORMULAR DONAȚIE === */
+function bindForm() {
+  $('#f-unit').addEventListener('input', calc);
+  $('#f-upp').addEventListener('input', calc);
+  $('#f-count').addEventListener('input', calc);
+  $('#u-small').onclick = () => { F.big = false; renderUnitSeg(); calc(); };
+  $('#u-big').onclick = () => { F.big = true; renderUnitSeg(); calc(); };
+  $('#c-minus').onclick = () => { const v = parseInt($('#f-count').value, 10) || 0; $('#f-count').value = Math.max(1, v - 1); calc(); };
+  $('#c-plus').onclick = () => { const v = parseInt($('#f-count').value, 10) || 0; $('#f-count').value = v + 1; calc(); };
+}
+function renderCats() {
+  if (!BOOT) return;
+  $('#f-cats').innerHTML = BOOT.categories.map(c => `<button type="button" class="tile ${F.cat === c.id ? 'sel' : ''}" data-c="${esc(c.id)}">${esc(c.name)}<small>${c.measure === 'MASS' ? 'în kg' : c.measure === 'VOLUME' ? 'în litri' : 'în bucăți'}</small></button>`).join('');
+  $('#f-cats').querySelectorAll('button').forEach(b => b.onclick = () => selectCat(b.dataset.c));
+}
+function selectCat(id) {
+  F.cat = id; const c = cat(id);
+  const packs = BOOT.packaging.filter(p => p.categories[0] === '*' || p.categories.indexOf(id) >= 0);
+  if (!packs.some(p => p.id === F.pack)) F.pack = packs.length === 1 ? packs[0].id : null;
+  renderCats();
+  $('#f-packs').innerHTML = packs.map(p => `<button type="button" class="chip ${F.pack === p.id ? 'sel' : ''}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('');
+  $('#f-packs').querySelectorAll('button').forEach(b => b.onclick = () => selectPack(b.dataset.p));
+  $('#f-packs-wrap').classList.remove('hidden');
+  $('#f-unit-label').textContent = c.measure === 'VOLUME' ? '3. Volum unitar (pe bucată)' : '3. Gramaj unitar (pe bucată)';
+  selectPack(F.pack, true);
+}
+function selectPack(id, silent) {
+  F.pack = id; const c = cat(F.cat), p = pack(id);
+  $('#f-packs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.p === id));
+  const showUnit = !!p && c.measure !== 'PIECE';
+  $('#f-unit-wrap').classList.toggle('hidden', !showUnit);
+  $('#f-upp-wrap').classList.toggle('hidden', !(p && p.is_multi));
+  $('#f-count-wrap').classList.toggle('hidden', !p);
+  $('#f-count-label').textContent = p && p.is_multi ? '4. Număr de baxuri' : (c.measure === 'PIECE' ? '3. Număr de bucăți' : '4. Număr de bucăți');
+  if (p && showUnit) {
+    $('#f-quick').innerHTML = (p.quick_values || []).map(v => `<button type="button" class="chip" data-q="${v}">${esc(fmtUnit(v, c.measure))}</button>`).join('');
+    $('#f-quick').querySelectorAll('button').forEach(b => b.onclick = () => { const v = +b.dataset.q; F.big = false; $('#f-unit').value = String(v); renderUnitSeg(); calc(); });
+  }
+  renderUnitSeg(); calc();
+  if (!silent && p && showUnit && !$('#f-unit').value) setTimeout(() => $('#f-unit').focus(), 50);
+}
+function renderUnitSeg() {
+  const c = cat(F.cat); const m = c ? c.measure : 'MASS';
+  $('#u-small').textContent = m === 'VOLUME' ? 'ml' : 'g'; $('#u-big').textContent = m === 'VOLUME' ? 'L' : 'kg';
+  $('#u-small').classList.toggle('sel', !F.big); $('#u-big').classList.toggle('sel', F.big);
+}
+function compute() {
+  const c = cat(F.cat), p = pack(F.pack);
+  if (!c || !p) return { ok: false, msg: 'Alege categoria și ambalajul.', neutral: true };
+  let unit = 1;
+  if (c.measure !== 'PIECE') {
+    const raw = parseNum($('#f-unit').value);
+    if (isNaN(raw)) return { ok: false, msg: 'Introdu ' + (c.measure === 'VOLUME' ? 'volumul' : 'gramajul') + ' unei bucăți.', neutral: true };
+    unit = r3(raw * (F.big ? 1000 : 1));
+    if (!(unit > 0) || unit < p.min_unit || unit > p.max_unit) return { ok: false, msg: `Valoare neobișnuită: ${fmtUnit(unit, c.measure)}. Interval acceptat pentru „${p.name}”: ${fmtUnit(p.min_unit, c.measure)} – ${fmtUnit(p.max_unit, c.measure)}. Verifică g/kg.` };
+  }
+  let upp = 1;
+  if (p.is_multi) { upp = parseInt($('#f-upp').value, 10); if (!(upp >= 2 && upp <= 200)) return { ok: false, msg: 'Câte bucăți are un bax? (2–200)', neutral: !$('#f-upp').value }; }
+  const count = parseInt($('#f-count').value, 10);
+  const maxC = BOOT.max_count || 300;
+  if (!$('#f-count').value) return { ok: false, msg: 'Introdu numărul de ' + (p.is_multi ? 'baxuri.' : 'bucăți.'), neutral: true };
+  if (!(count >= 1 && count <= maxC) || String(count) !== $('#f-count').value.trim()) return { ok: false, msg: 'Numărul trebuie să fie întreg, între 1 și ' + maxC + '.' };
+  const total = r3(unit * upp * count);
+  const large = c.measure === 'PIECE' ? total > BOOT.large_entry_pcs : total / 1000 > BOOT.large_entry_kg;
+  return { ok: true, c, p, unit, upp, count, total, large };
+}
+function calcText(r) {
+  const parts = [r.count + (r.p.is_multi ? ' bax × ' + r.upp : '')];
+  if (r.c.measure !== 'PIECE') parts.push(fmtUnit(r.unit, r.c.measure));
+  return parts.join(' × ') + ' = ' + fmtQty(r.total, r.c.measure);
+}
+function calc() {
+  const r = compute(), el = $('#f-calc');
+  el.className = 'calc ' + (r.ok ? 'good' : (r.neutral ? 'muted' : 'bad'));
+  el.innerHTML = r.ok ? `${esc(r.c.name)} · ${esc(r.p.name)}<br><b>${esc(calcText(r))}</b>${r.large ? '<br>⚠ Cantitate mare — vei confirma suplimentar.' : ''}` : esc(r.msg);
+  $('#btn-review').disabled = !r.ok || !sessionWritable();
+  return r;
+}
+function sessionWritable() {
+  if (!SUMMARY) return true; // offline la pornire: permitem, serverul validează
+  const s = SUMMARY.session;
+  if (s.status === 'FROZEN') return false;
+  if (s.status === 'REOPENED_AUDIT') return isAdmin();
+  if (S.lvl === 'VOL' && Date.now() + clockOffset > s.deadline_ms) return false;
+  return true;
+}
+async function reviewEntry() {
+  const r = calc(); if (!r.ok) return;
+  let body = `<div class="calc good" style="font-size:18px">${esc(r.c.name)}<br>${esc(r.p.name)}<br><b>${esc(calcText(r))}</b></div>`;
+  if (r.large) body += `<label class="check"><input type="checkbox" id="chk-large"> Confirm: cantitatea de ${esc(fmtQty(r.total, r.c.measure))} este corectă (am verificat g/kg și numărul).</label>`;
+  const res = await modal('Verifică înainte de salvare', body, [
+    { label: 'Corectez', value: 'no' },
+    { label: 'Salvează', value: 'yes', cls: 'pri', validate: box => { if (r.large && !box.querySelector('#chk-large').checked) { toast('Bifează confirmarea pentru cantitate mare.', 'warn'); return false; } return true; } }
+  ]);
+  if (res.value !== 'yes') return;
+  const id = uuid();
+  Q.push({ id, session_id: curSid(), label: r.c.name + ' ' + fmtQty(r.total, r.c.measure), created: Date.now(), tries: 0,
+    view: { category_name: r.c.name, pack_name: r.p.name, total_base: r.total, measure: r.c.measure, count: r.count },
+    entry: { entry_id: id, category_id: r.c.id, pack_id: r.p.id, unit_qty: r.unit, units_per_pack: r.upp, count: r.count, client_ts: new Date().toISOString(), confirm_large: !!r.large } });
+  saveQ();
+  $('#f-count').value = ''; if (r.p.is_multi) $('#f-upp').value = '';
+  const btn = $('#btn-review'); btn.disabled = true; // cooldown anti dublu-tap
+  setTimeout(() => calc(), 1500);
+  calc(); btn.disabled = true; renderSummary(); renderNet();
+  flushQueue();
+  $('#f-count').focus();
+}
+
+/* ======================================================= REZUMAT TURĂ === */
+async function goEntry() {
+  if (!BOOT) { toast('Configurarea nu e încărcată. Verifică conexiunea.', 'err'); }
+  $('#btn-entry-back').textContent = S.lvl === 'VOL' ? 'Ieși din tură' : '← Înapoi la magazin';
+  show('scr-entry'); renderCats(); renderSummary(); await refreshSummary();
+}
+async function refreshSummary(manual) {
+  const sid = curSid(); if (!sid || !S.token) return;
+  try {
+    const d = await api('sessionSummary', { session_id: sid });
+    clockOffset = d.session.server_ms - Date.now();
+    SUMMARY = d; renderSummary(); calc();
+    if (manual) toast('Actualizat', 'ok');
+  } catch (e) { if (e.net) { if (manual) toast('Offline — afișez datele locale.', 'warn'); } else handleErr(e); }
+}
+function renderTime() {
+  if (!SUMMARY) return;
+  const s = SUMMARY.session, left = Math.round((s.deadline_ms - (Date.now() + clockOffset)) / 60000);
+  $('#ses-time').innerHTML = s.status !== 'OPEN' ? '' : (left >= 0 ? `Timp rămas pentru introducere: <b>${left} min</b> (include ${BOOT ? BOOT.grace_minutes : 30} min toleranță)` : `<b style="color:var(--err)">Timpul turei a expirat${S.lvl === 'VOL' ? ' — doar coordonatorul mai poate introduce' : ''}.</b>`);
+}
+function renderSummary() {
+  const sid = curSid();
+  const pend = Q.filter(q => q.session_id === sid);
+  if (SUMMARY) {
+    const s = SUMMARY.session;
+    $('#ses-store').textContent = SUMMARY.store.name;
+    $('#ses-meta').textContent = s.date + ' · tura ' + s.shift_label + (S.me ? ' · ' + S.me.display_name : '');
+    $('#ses-status').className = 'fit pill ' + s.status; $('#ses-status').textContent = STATUS_RO[s.status] || s.status;
+    renderTime();
+    let ban = '';
+    if (s.status === 'FROZEN') ban = `<div class="banner warn">Tura a fost închisă (PV ${esc(s.pv_number)}). Nu se mai pot adăuga donații.${S.lvl === 'VOL' ? '<br><button class="btn pri" style="margin-top:8px" onclick="logout()">Intră în tura următoare</button>' : ''}</div>`;
+    else if (s.status === 'REOPENED_AUDIT') ban = `<div class="banner warn">Sesiune redeschisă pentru audit — modificări doar de către administrator.</div>`;
+    $('#ses-banner').innerHTML = ban;
+    $('#entry-form').classList.toggle('hidden', s.status === 'FROZEN');
+  }
+  const agg = SUMMARY ? SUMMARY.agg : { cats: {}, active: 0, voided: 0, recent: [] };
+  const pendBy = {};
+  pend.forEach(q => { pendBy[q.entry.category_id] = (pendBy[q.entry.category_id] || 0) + q.view.total_base; });
+  $('#sum-tot').innerHTML = (BOOT ? BOOT.categories : []).map(c => {
+    const a = agg.cats[c.id] || { total_base: 0, entries: 0 };
+    return `<div>${esc(c.name)} <span class="muted">(${a.entries})</span></div><div class="v">${esc(fmtQty(a.total_base, c.measure))}${pendBy[c.id] ? `<br><small class="muted">+${esc(fmtQty(pendBy[c.id], c.measure))} în coadă</small>` : ''}</div>`;
+  }).join('');
+  $('#sum-count').textContent = `${agg.active} intrări salvate` + (agg.voided ? ` · ${agg.voided} anulate` : '') + (pend.length ? ` · ${pend.length} în așteptare` : '');
+  const pendHtml = pend.slice().reverse().map(q => `<li><div class="main">${esc(q.view.category_name)} · ${esc(q.view.pack_name)}<div class="sub">${q.view.count} buc · ${esc(fmtQty(q.view.total_base, q.view.measure))}</div></div><span class="pill PENDING">în coadă</span></li>`).join('');
+  const recHtml = (agg.recent || []).map(e => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}<div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}</b> · ${esc(e.added_by_name)}</div></div>${e.status === 'VOIDED' ? pill('VOIDED') : ''}</li>`).join('');
+  $('#sum-recent').innerHTML = pendHtml + recHtml || '<li class="muted">Nicio intrare încă.</li>';
+  $('#failed-box').innerHTML = FAILED.length ? `<div class="banner err">Intrări NESALVATE pe acest telefon (${FAILED.length}):</div><ul class="list">${FAILED.map((f, i) =>
+    `<li><div class="main">${esc(f.label)}<div class="sub">${esc(f.error)}</div></div><button class="btn sm" onclick="retryFailed(${i})">Reîncearcă</button><button class="btn sm ghost" onclick="dropFailed(${i})">✕</button></li>`).join('')}</ul>` : '';
+}
+function retryFailed(i) { const f = FAILED.splice(i, 1)[0]; delete f.error; delete f.code; Q.push(f); saveQ(); renderSummary(); flushQueue(); }
+async function dropFailed(i) {
+  const r = await modal('Renunți la intrare?', `<p>${esc(FAILED[i].label)} — nu a ajuns pe server. Dacă o ștergi, trebuie reintrodusă manual.</p>`, [{ label: 'Nu', value: 0 }, { label: 'Șterge', value: 1, cls: 'err' }]);
+  if (r.value) { FAILED.splice(i, 1); saveQ(); renderSummary(); }
+}
+function entryBack() {
+  if (S.lvl === 'VOL') return logout();
+  S.entrySid = null; saveS(); goStore(CUR_STORE || S.entryStore);
+}
+async function logout(force) {
+  const mine = Q.filter(q => S.lvl !== 'VOL' || q.session_id === S.sid);
+  if (!force && mine.length) {
+    const r = await modal('Ai intrări netrimise', `<p>${mine.length} intrări sunt încă în coada acestui telefon. Dacă ieși acum, ele vor fi marcate ca nesalvate.</p>`, [{ label: 'Rămân', value: 0, cls: 'pri' }, { label: 'Ies oricum', value: 1, cls: 'err' }]);
+    if (!r.value) return;
+  }
+  S = {}; saveS(); SUMMARY = null; STORE = null; JOIN_CODE = '';
+  show('scr-home');
+}
+
+/* ========================================================== STAFF ======== */
+async function doStaffLogin() {
+  const vid = $('#st-id').value.trim().toUpperCase(), pin = $('#st-pin').value.trim();
+  if (!vid || !/^\d{4,8}$/.test(pin)) return toast('Introdu ID-ul și PIN-ul.', 'warn');
+  await busy(document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null, async () => {
+    try {
+      const d = await api('staffLogin', { volunteer_id: vid, pin });
+      S = { token: d.token, lvl: d.lvl, me: d.me }; saveS(); $('#st-pin').value = '';
+      goStores();
+    } catch (e) { handleErr(e); }
+  });
+}
+async function goStores() {
+  show('scr-stores');
+  $('#st-hello').textContent = 'Salut, ' + (S.me ? S.me.display_name : '');
+  $('#admin-tools').classList.toggle('hidden', !isAdmin());
+  $('#btn-coord-dash').classList.toggle('hidden', isAdmin());
+  $('#stores-list').innerHTML = '<div class="card muted">Se încarcă…</div>';
+  try {
+    const list = await api('listStores');
+    $('#stores-list').innerHTML = list.length ? list.map(s => `<div class="card" style="cursor:pointer" onclick="goStore('${esc(s.store_id)}')">
+      <div class="row" style="align-items:center"><div><b>${esc(s.name)}</b><div class="muted">${esc(s.city)} · ${esc(s.county)} · ${esc(s.store_id)}${s.is_manager ? ' · responsabil' : ''}</div></div>
+      <div class="fit">${s.open_sessions.map(o => pill(o.status)).join(' ') || '<span class="muted">fără tură</span>'}</div></div></div>`).join('')
+      : '<div class="card banner warn">Nu ai magazine arondate. Contactează adminul.</div>';
+  } catch (e) { handleErr(e); }
+}
+async function goStore(storeId) {
+  if (!storeId) return goStores();
+  CUR_STORE = storeId; S.entryStore = storeId; saveS();
+  show('scr-store');
+  try {
+    const d = await api('storeDay', { store_id: storeId });
+    STORE = d; renderStore();
+  } catch (e) { handleErr(e); }
+}
+function renderStore() {
+  const d = STORE;
+  $('#sp-name').textContent = d.store.name;
+  $('#sp-meta').textContent = `${d.store.city} · ${d.store.county} · ${d.date}`;
+  $('#sp-active').innerHTML = d.active_sessions.map(s => {
+    const tot = (BOOT ? BOOT.categories : []).map(c => { const a = s.agg.cats[c.id] || { total_base: 0, entries: 0 }; return `<div>${esc(c.name)}</div><div class="v">${esc(fmtQty(a.total_base, c.measure))}</div>`; }).join('');
+    const canEdit = s.status === 'OPEN' ? d.can_manage : d.is_admin;
+    return `<div class="card">
+      <div class="row" style="align-items:center"><h2 style="margin:0">Tura ${esc(s.shift_label)} · ${esc(s.date)}</h2><span class="fit">${pill(s.status)}</span></div>
+      ${s.status === 'OPEN' ? `<p class="muted" style="margin:8px 0 4px">Codul turei pentru voluntari:</p><div class="code">${esc(s.session_code)}</div>` : `<div class="banner warn">În revizie (PV ${esc(s.pv_number)}). Corectează și re-îngheață pentru a emite PV nou.</div>`}
+      <p class="muted">Deschisă de ${esc(s.opened_by)} la ${esc(String(s.opened_at).slice(11, 16))} · ${s.agg.active} intrări · ${s.team.length} în echipă</p>
+      <div class="tot">${tot}</div>
+      ${canEdit ? `<div class="grid2" style="margin-top:12px">
+        <button class="btn pri" onclick="startStaffEntry('${esc(s.session_id)}')">+ Introdu donații</button>
+        <button class="btn" onclick="goEntries('${esc(s.session_id)}')">Intrări / corecturi</button>
+        <button class="btn" onclick="substituteFlow('${esc(s.session_id)}')">+ Înlocuitor</button>
+        <button class="btn warn" onclick="freezeFlow('${esc(s.session_id)}')">❄ Îngheață + PV</button>
+      </div>` : '<p class="muted">Doar vizualizare.</p>'}
+    </div>`;
+  }).join('');
+  const hasOpen = d.active_sessions.some(s => s.status === 'OPEN');
+  $('#sp-open').classList.toggle('hidden', hasOpen || !d.can_manage);
+  if (!hasOpen && d.can_manage) prepOpenForm();
+  $('#sp-team').innerHTML = d.team.length ? d.team.map(t => `<li><div class="main">${esc(t.display_name)} <span class="muted">${esc(ROLE_RO[t.role] || t.role)}</span>
+    <div class="sub">${esc(ROLE_RO[t.shift_role] || t.shift_role)} · ${t.shift_start ? esc(t.shift_start + '–' + t.shift_end) : 'toată ziua'}${t.is_substitute ? ' · înlocuitor' : ''}${t.school ? ' · ' + esc(t.school) : ''}</div></div></li>`).join('') : '<li class="muted">Nicio arondare pentru această zi.</li>';
+  $('#sp-sessions').innerHTML = d.sessions.length ? d.sessions.map(s => {
+    const pvs = d.pvs.filter(p => p.session_id === s.session_id);
+    return `<li><div class="main">${esc(s.date)} · ${esc(s.shift_label)} ${pill(s.status)}
+      <div class="sub">${pvs.map(p => `<a href="#" onclick="showPV('${esc(p.pv_number)}');return false">${esc(p.pv_number)}</a> ${pill(p.status)}`).join('<br>') || 'fără PV'}</div></div>
+      ${s.status === 'FROZEN' && d.is_admin ? `<button class="btn sm ghost" onclick="reopenFlow('${esc(s.session_id)}')">Redeschide</button>` : ''}</li>`;
+  }).join('') : '<li class="muted">Nicio sesiune încă.</li>';
+}
+function prepOpenForm() {
+  $('#op-date').value = (BOOT && BOOT.today) || new Date().toISOString().slice(0, 10);
+  const shifts = (BOOT && BOOT.shifts) || [];
+  const now = new Date(Date.now() + clockOffset), nowMin = now.getHours() * 60 + now.getMinutes();
+  const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  let pre = shifts.findIndex(s => nowMin >= toMin(s.start) - 30 && nowMin < toMin(s.end));
+  $('#op-shift').innerHTML = shifts.map((s, i) => `<option value="${esc(s.label)}" ${i === pre ? 'selected' : ''}>${esc(s.label)}</option>`).join('') + '<option value="__custom">Alt interval…</option>';
+  $('#op-shift').onchange = () => $('#op-custom').classList.toggle('hidden', $('#op-shift').value !== '__custom');
+}
+async function openSessionFlow(force) {
+  const custom = $('#op-shift').value === '__custom';
+  const p = { store_id: CUR_STORE, date: $('#op-date').value, force: !!force };
+  if (custom) { p.shift_start = $('#op-start').value; p.shift_end = $('#op-end').value; } else p.shift_label = $('#op-shift').value;
+  try {
+    const s = await api('openSession', p);
+    toast('Tură deschisă. Cod: ' + s.session_code, 'ok', 5000); goStore(CUR_STORE);
+  } catch (e) {
+    if (e.code === 'SHIFT_EXISTS') {
+      const r = await modal('Tura există deja', `<p>${esc(e.message)}</p>`, [{ label: 'Renunț', value: 0 }, { label: 'Deschide sesiune suplimentară', value: 1, cls: 'warn' }]);
+      if (r.value) openSessionFlow(true);
+    } else handleErr(e);
+  }
+}
+function startStaffEntry(sid) { S.entrySid = sid; saveS(); SUMMARY = null; goEntry(); }
+
+async function goEntries(sid) {
+  show('scr-entries'); $('#en-list').innerHTML = '<li class="muted">Se încarcă…</li>';
+  try {
+    const d = await api('listEntries', { session_id: sid });
+    const s = d.session, canVoid = s.status === 'OPEN' || (s.status === 'REOPENED_AUDIT' && isAdmin());
+    $('#en-meta').innerHTML = `${esc(s.date)} · ${esc(s.shift_label)} · ${pill(s.status)} · ${d.entries.length} intrări`;
+    window._entries = d.entries;
+    $('#en-list').innerHTML = d.entries.map((e, i) => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}
+      <div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}</b> · ${esc(e.added_by_name)}${e.void_reason ? '<br>Motiv: ' + esc(e.void_reason) : ''}</div></div>
+      ${e.status === 'VOIDED' ? pill('VOIDED') : (canVoid ? `<button class="btn sm err" onclick="voidFlow(${i},'${esc(sid)}')">Anulează</button>` : '')}</li>`).join('') || '<li class="muted">Nicio intrare.</li>';
+  } catch (e) { handleErr(e); }
+}
+async function voidFlow(i, sid) {
+  const e = window._entries[i];
+  const r = await modal('Anulează intrarea', `<p><b>${esc(e.category_name)} · ${esc(e.pack_name)}</b><br>${esc(fmtQty(e.total_base, e.measure))} · introdusă de ${esc(e.added_by_name)} la ${esc(e.time)}</p>
+    <label>Motivul anulării (obligatoriu)</label><textarea id="v-reason" placeholder="ex. gramaj greșit 5000 în loc de 500"></textarea>
+    <label class="check"><input type="checkbox" id="v-redo" checked> Reintroduc imediat varianta corectă (formular precompletat)</label>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Anulează intrarea', value: 1, cls: 'err',
+      validate: b => { if (b.querySelector('#v-reason').value.trim().length < 5) { toast('Scrie motivul (minim 5 caractere).', 'warn'); return false; } return true; },
+      collect: b => ({ reason: b.querySelector('#v-reason').value.trim(), redo: b.querySelector('#v-redo').checked }) }]);
+  if (!r.value) return;
+  try {
+    await api('voidEntry', { entry_id: e.entry_id, reason: r.data.reason });
+    toast('Intrare anulată (auditat).', 'ok');
+    if (r.data.redo) { startStaffEntry(sid); prefill(e); } else goEntries(sid);
+  } catch (er) { handleErr(er); }
+}
+function prefill(e) {
+  setTimeout(() => {
+    selectCat(e.category_id); selectPack(e.pack_id, true);
+    F.big = false; renderUnitSeg();
+    if (e.measure !== 'PIECE') $('#f-unit').value = String(e.unit_qty);
+    if (e.units_per_pack > 1) $('#f-upp').value = String(e.units_per_pack);
+    $('#f-count').value = String(e.count); calc();
+    toast('Corectează valorile și salvează.', 'warn');
+  }, 100);
+}
+async function substituteFlow(sid) {
+  const r = await modal('Adaugă înlocuitor', `<p class="muted">Pentru un voluntar deja înregistrat introdu doar ID-ul. Altfel completează datele.</p>
+    <label>ID existent (opțional)</label><input id="sb-id" placeholder="ex. V0042" style="text-transform:uppercase">
+    <label>Nume complet</label><input id="sb-name">
+    <div class="row"><div><label>Rol</label><select id="sb-role"><option value="ELEV">Elev</option><option value="ADULT">Voluntar adult</option><option value="PROFESOR">Profesor</option><option value="COORD">Coordonator</option></select></div>
+    <div><label>Rol în tură</label><select id="sb-srole"><option value="VOLUNTAR">Voluntar</option><option value="BUDDY">Buddy</option>${STORE && STORE.is_manager ? '<option value="COORD_TURA">Coordonator tură</option>' : ''}</select></div></div>
+    <label>Școala (pentru elevi)</label><input id="sb-school">
+    <label>Profesor îndrumător</label><input id="sb-mentor">`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Adaugă', value: 1, cls: 'pri', collect: b => ({
+      volunteer_id: b.querySelector('#sb-id').value.trim(), full_name: b.querySelector('#sb-name').value.trim(), role: b.querySelector('#sb-role').value,
+      shift_role: b.querySelector('#sb-srole').value, school: b.querySelector('#sb-school').value.trim(), mentor_name: b.querySelector('#sb-mentor').value.trim() }) }]);
+  if (!r.value) return;
+  try {
+    const d = await api('addSubstitute', Object.assign({ store_id: CUR_STORE, session_id: sid || '' }, r.data));
+    toast(`${d.display_name} (${d.volunteer_id}) adăugat. Poate intra cu codul turei.`, 'ok', 5000); goStore(CUR_STORE);
+  } catch (e) { handleErr(e); }
+}
+async function freezeFlow(sid) {
+  let d;
+  try { d = await api('sessionSummary', { session_id: sid }); } catch (e) { return handleErr(e); }
+  const pendHere = Q.filter(q => q.session_id === sid).length;
+  const rows = (BOOT ? BOOT.categories : []).map(c => { const a = d.agg.cats[c.id] || { total_base: 0, entries: 0 }; return `<tr><td>${esc(c.name)}</td><td class="n">${a.entries}</td><td class="n">${esc(fmtQty(a.total_base, c.measure))}</td></tr>`; }).join('');
+  const r = await modal('Îngheață tura și emite PV', `
+    ${pendHere ? `<div class="banner err">Pe ACEST telefon sunt ${pendHere} intrări netrimise pentru tura aceasta. Așteaptă trimiterea lor.</div>` : ''}
+    <div class="banner warn">Întreabă echipa: mai are cineva intrări „în coadă” (indicator portocaliu)? După înghețare nu se mai pot adăuga.</div>
+    <table class="t"><tr><th>Categorie</th><th class="n">Intrări</th><th class="n">Total</th></tr>${rows}</table>
+    <p class="muted">${d.agg.active} intrări active · ${d.agg.voided} anulate</p>
+    <label class="check"><input type="checkbox" id="fz-ok"> Am verificat totalurile împreună cu echipa și reprezentantul magazinului.</label>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Îngheață definitiv', value: 1, cls: 'warn', validate: b => { if (!b.querySelector('#fz-ok').checked) { toast('Bifează confirmarea.', 'warn'); return false; } return true; } }]);
+  if (!r.value) return;
+  try {
+    const pv = await api('freezeSession', { session_id: sid });
+    toast('Sesiune înghețată. PV ' + pv.pv_number, 'ok', 5000);
+    renderPV(pv); show('scr-pv');
+  } catch (e) { handleErr(e); }
+}
+async function reopenFlow(sid) {
+  const r = await modal('Redeschide pentru audit', `<div class="banner warn">PV-ul curent devine „ÎN REVIZIE”. La re-înghețare se emite o versiune nouă (-R1, -R2…) care o înlocuiește pe cea veche; ambele rămân în arhivă.</div>
+    <label>Motivul (obligatoriu, minim 10 caractere)</label><textarea id="ro-reason"></textarea>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Redeschide', value: 1, cls: 'warn', collect: b => b.querySelector('#ro-reason').value.trim(),
+      validate: b => b.querySelector('#ro-reason').value.trim().length >= 10 || (toast('Motiv prea scurt.', 'warn'), false) }]);
+  if (!r.value) return;
+  try { await api('reopenSession', { session_id: sid, reason: r.data }); toast('Sesiune redeschisă (auditat).', 'ok'); goStore(CUR_STORE); }
+  catch (e) { handleErr(e); }
+}
+async function setPinFlow() {
+  const r = await modal('Setează PIN', `<label>ID voluntar</label><input id="sp-id" style="text-transform:uppercase"><label>PIN nou (6 cifre)</label><input id="sp-pin" inputmode="numeric" maxlength="6">`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Salvează', value: 1, cls: 'pri', collect: b => ({ volunteer_id: b.querySelector('#sp-id').value.trim(), pin: b.querySelector('#sp-pin').value.trim() }) }]);
+  if (!r.value) return;
+  try { const d = await api('setPin', r.data); toast('PIN setat pentru ' + d.display_name, 'ok'); } catch (e) { handleErr(e); }
+}
+
+/* ================================================================ PV ===== */
+async function showPV(num) {
+  show('scr-pv'); $('#pv-doc').innerHTML = '<div class="card muted">Se încarcă PV…</div>'; $('#pv-banner').innerHTML = '';
+  try { renderPV(await api('getPV', { pv_number: num })); } catch (e) { handleErr(e); }
+}
+function renderPV(d) {
+  CUR_PV = d;
+  const s = d.snapshot, st = d.status || 'EMIS';
+  let ban = d.integrity_ok === false ? '<div class="banner err">ATENȚIE: snapshot-ul acestui PV a fost modificat în foaie după emitere (amprenta nu corespunde).</div>' : '';
+  if (st === 'INLOCUIT') ban += `<div class="banner warn">PV înlocuit de ${esc(d.superseded_by)} — nu se mai folosește.</div>`;
+  if (st === 'IN_REVIZIE') ban += '<div class="banner warn">PV în revizie (sesiune redeschisă pentru audit).</div>';
+  if (st === 'CONFIRMAT') ban += `<div class="banner ok">Confirmat de ${esc(d.confirmed_by)} la ${esc(d.confirmed_at)} · reprezentant magazin: ${esc(d.store_rep_name)}</div>`;
+  $('#pv-banner').innerHTML = ban;
+  $('#pv-confirm').classList.toggle('hidden', st !== 'EMIS');
+  const lines = s.lines.map((l, i) => `<tr><td class="n">${i + 1}</td><td>${esc(l.name)}</td><td class="n">${l.entries}</td><td class="n">${esc(NF.format(l.measure === 'PIECE' ? l.total_base : l.total_base / 1000))}</td><td>${l.measure === 'MASS' ? 'kg' : l.measure === 'VOLUME' ? 'L' : 'buc'}</td></tr>`).join('');
+  const mem = s.members.map((m, i) => `<tr><td class="n">${i + 1}</td><td>${esc(m.full_name)}</td><td>${esc(ROLE_RO[m.role] || m.role)}</td><td>${esc(ROLE_RO[m.member_role] || m.member_role)}</td><td>${esc(m.school || '')}</td></tr>`).join('');
+  $('#pv-doc').innerHTML = `<div class="pv">
+    <div class="hd"><div><b>${esc(s.org_name)}</b><br>${esc(s.campaign_name)}</div>
+      <div style="text-align:right">Nr. <b>${esc(s.pv_number)}</b><br>Versiunea ${s.version} · <span class="stamp">${esc(STATUS_RO[st] || st)}</span></div></div>
+    <h2>PROCES-VERBAL DE CENTRALIZARE A DONAȚIILOR</h2>
+    <p class="sub">încheiat astăzi, ${esc(s.issued_at.slice(0, 10))}, ora ${esc(s.issued_at.slice(11, 16))}</p>
+    <table class="meta">
+      <tr><td>Magazin</td><td>${esc(s.store.name)} (${esc(s.store.store_id)}) — ${esc(s.store.chain || '')}</td></tr>
+      <tr><td>Adresă / Localitate / Județ</td><td>${esc(s.store.address || '')}, ${esc(s.store.city)}, jud. ${esc(s.store.county)}</td></tr>
+      <tr><td>Data și intervalul turei</td><td>${esc(s.session.date)}, ${esc(s.session.shift_label)}</td></tr>
+      <tr><td>Sesiune</td><td>${esc(s.session.session_id)}</td></tr>
+      <tr><td>Deschisă de / la</td><td>${esc(s.session.opened_by_name)} (${esc(s.session.opened_by)}) — ${esc(s.session.opened_at)}</td></tr>
+      <tr><td>Închisă (înghețată) de / la</td><td>${esc(s.session.closed_by_name)} (${esc(s.session.closed_by)}) — ${esc(s.session.closed_at)}</td></tr>
+      ${s.supersedes ? `<tr><td>Înlocuiește PV</td><td>${esc(s.supersedes)} — motiv revizie: ${esc(s.session.last_reopen_reason)}</td></tr>` : ''}
+    </table>
+    <p><b>1. Centralizator pe categorii</b></p>
+    <table><tr><th class="n">#</th><th>Categorie</th><th class="n">Nr. intrări</th><th class="n">Cantitate</th><th>UM</th></tr>${lines}
+      <tr class="totrow"><td></td><td>TOTAL masă (categorii în kg)</td><td></td><td class="n">${esc(NF.format(s.totals.kg))}</td><td>kg</td></tr>
+      <tr class="totrow"><td></td><td>TOTAL volum (ulei)</td><td></td><td class="n">${esc(NF.format(s.totals.l))}</td><td>L</td></tr>
+      <tr class="totrow"><td></td><td>TOTAL produse nealimentare</td><td></td><td class="n">${esc(NF.format(s.totals.buc))}</td><td>buc</td></tr>
+      <tr class="totrow"><td></td><td>TOTAL GENERAL ALIMENTE (masă estimată*)</td><td></td><td class="n">${esc(NF.format(s.totals.est_kg))}</td><td>kg</td></tr>
+    </table>
+    <p style="font-size:12px">Intrări valide: ${s.entries_active} · intrări anulate (excluse, cu motiv în jurnal): ${s.entries_voided}</p>
+    <p><b>2. Voluntari participanți</b></p>
+    <table><tr><th class="n">#</th><th>Nume</th><th>Calitate</th><th>Rol în tură</th><th>Școala</th></tr>${mem || '<tr><td colspan="5">—</td></tr>'}</table>
+    <p style="font-size:13px">Subsemnații confirmăm că produsele de mai sus au fost colectate în intervalul menționat și predate conform procedurii campaniei.</p>
+    <div class="sig"><div>Coordonator tură<br><br>${esc(s.session.closed_by_name)}<br>semnătura</div><div>Reprezentant magazin<br><br>${esc(d.store_rep_name || '')}<br>nume, semnătura</div><div>Responsabil magazin / transport<br><br><br>nume, semnătura</div></div>
+    <div class="foot">* Ulei convertit cu densitatea ${esc(NF.format(s.oil_density))} kg/L — estimare pentru raportare; cantitatea măsurată este cea în litri.<br>
+      Amprentă snapshot: <b>${esc(d.snapshot_hash)}</b> · Document generat automat la înghețarea sesiunii; orice rectificare ulterioară se face prin redeschidere auditată și emiterea unei versiuni noi.</div>
+  </div>`;
+}
+async function confirmPVFlow() {
+  if (!CUR_PV) return;
+  const r = await modal('Confirmă PV-ul', `<p>Confirmi că PV-ul ${esc(CUR_PV.pv_number)} a fost semnat pe hârtie de reprezentantul magazinului?</p><label>Numele reprezentantului magazinului</label><input id="cf-rep">`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Confirmă', value: 1, cls: 'pri', collect: b => b.querySelector('#cf-rep').value.trim() }]);
+  if (!r.value) return;
+  try { await api('confirmPV', { pv_number: CUR_PV.pv_number, store_rep_name: r.data }); toast('PV confirmat.', 'ok'); showPV(CUR_PV.pv_number); }
+  catch (e) { handleErr(e); }
+}
+
+/* =========================================================== DASHBOARD === */
+async function goDashboard() {
+  show('scr-dash'); $('#dash-body').innerHTML = '<div class="card muted">Se încarcă…</div>';
+  try {
+    const d = await api('dashboard');
+    $('#dash-meta').textContent = 'Generat la ' + d.generated_at + ' · „validat” = din ture înghețate (PV emis)';
+    const totCard = (title, t) => `<div class="card"><h2>${esc(title)}</h2><div class="tot">
+      <div>Alimente (masă)</div><div class="v">${NF.format(t.totals.kg)} kg</div><div>Ulei</div><div class="v">${NF.format(t.totals.l)} L</div>
+      <div>Nealimentare</div><div class="v">${NF.format(t.totals.buc)} buc</div><div><b>Total estimat</b></div><div class="v">${NF.format(t.totals.est_kg)} kg</div>
+      <div class="muted">din care validat</div><div class="v muted">${NF.format(t.validated_totals.est_kg)} kg</div></div>
+      <table class="t" style="margin-top:10px">${d.categories.map(c => { const a = t.cats[c.id] || { total_base: 0, entries: 0 }; return `<tr><td>${esc(c.name)}</td><td class="n">${a.entries}</td><td class="n">${esc(fmtQty(a.total_base, c.measure))}</td></tr>`; }).join('')}</table></div>`;
+    const row = (n, t, extra) => `<tr><td>${n}</td><td class="n">${NF.format(t.totals.kg)}</td><td class="n">${NF.format(t.totals.l)}</td><td class="n">${NF.format(t.totals.buc)}</td><td class="n"><b>${NF.format(t.totals.est_kg)}</b></td>${extra || ''}</tr>`;
+    $('#dash-body').innerHTML = totCard(d.national ? 'Național' : 'Total în aria mea', d.national || d.scope_total)
+      + (d.counties.length > 1 ? `<div class="card"><h2>Pe județe</h2><div class="scroll-x"><table class="t"><tr><th>Județ</th><th class="n">kg</th><th class="n">L</th><th class="n">buc</th><th class="n">Est. kg</th></tr>${d.counties.map(c => row(esc(c.county), c)).join('')}</table></div></div>` : '')
+      + `<div class="card"><h2>Pe magazine</h2><div class="scroll-x"><table class="t"><tr><th>Magazin</th><th class="n">kg</th><th class="n">L</th><th class="n">buc</th><th class="n">Est. kg</th><th class="n">Ture</th></tr>${d.stores.map(s => row(`<a href="#" onclick="goStore('${esc(s.store_id)}');return false">${esc(s.name)}</a><div class="muted">${esc(s.city)}</div>`, s, `<td class="n">${s.sessions.FROZEN}✓ ${s.sessions.OPEN ? s.sessions.OPEN + '●' : ''}</td>`)).join('')}</table></div></div>`;
+  } catch (e) { handleErr(e); }
+}
+async function exportParticipation() {
+  try {
+    const rows = await api('participation');
+    const head = ['ID', 'Nume complet', 'Rol', 'Școala', 'Profesor îndrumător', 'Județ', 'Ture', 'Ore', 'Zile', 'Magazine', 'Intrări', 'PV-uri', 'PV confirmate'];
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = '﻿' + [head.map(q).join(';')].concat(rows.map(r => [r.volunteer_id, r.full_name, ROLE_RO[r.role] || r.role, r.school, r.mentor_name, r.county, r.sessions,
+      NF.format(r.minutes / 60), r.dates, r.stores, r.entries, r.pvs, r.pv_confirmed].map(q).join(';'))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'participare_voluntari.csv'; document.body.appendChild(a); a.click(); a.remove();
+    toast(rows.length + ' voluntari exportați.', 'ok');
+  } catch (e) { handleErr(e); }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if ($('#scr-join').classList.contains('on') && document.activeElement === $('#join-code')) doJoin();
+  if ($('#scr-staff-login').classList.contains('on')) doStaffLogin();
+});
+init();
+</script>
+</body>
+</html>
