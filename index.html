@@ -654,7 +654,9 @@ function canWrite() {
 function addLine(l) {
   if (!canWrite()) return;
   const b = bagForSession();
-  const same = b.lines.find(x => x.category_id === l.category_id && x.pack_id === l.pack_id && x.measure === l.measure && x.unit_qty === l.unit_qty && x.units_per_pack === l.units_per_pack);
+  // aceeași linie = același produs: presetul face parte din identitate (Făină/Mălai/Orez au aceleași valori CER·Pungă·1 kg)
+  const same = b.lines.find(x => (x.preset_id || '') === (l.preset_id || '') && x.category_id === l.category_id && x.pack_id === l.pack_id &&
+    x.measure === l.measure && x.unit_qty === l.unit_qty && x.units_per_pack === l.units_per_pack);
   let target = same;
   if (same) same.count += l.count; else { target = Object.assign({ entry_id: uuid() }, l); b.lines.push(target); }
   b.hist = (b.hist || []).concat([{ id: target.entry_id, n: l.count }]).slice(-50);
