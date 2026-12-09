@@ -116,6 +116,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .bagbar .last{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .bagbar.pulse{animation:pl .35s}@keyframes pl{50%{background:#2f8a5a}}
 .collapsible-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.ro-shift h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 4px;color:var(--ink);text-transform:none;letter-spacing:0;font-size:17px}
+.ro-shift .cnt{font-size:13px;color:var(--muted);font-weight:600}
+.ro-p{display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.ro-p:last-child{border-bottom:0}
+.ro-p .main{flex:1;min-width:0}.ro-p .sub{font-size:13px;color:var(--muted)}.ro-p a.tel{white-space:nowrap;font-weight:700;color:var(--pri);text-decoration:none}
+.ro-warn{color:var(--warn);font-size:12.5px;font-weight:600}
 .steps{margin:0;padding-left:22px}.steps li{margin:0 0 12px;line-height:1.45}
 .vtag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:#e9e5da;margin-left:4px}
 .imrow-NOU{background:var(--pri-l)}.imrow-DUPLICAT{background:#f4f1e6}.imrow-EROARE{background:var(--err-l)}
@@ -317,7 +322,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
   <!-- ===================== VOLUNTARI (gestiune) ===================== -->
   <section class="scr" id="scr-vols">
     <div class="row" style="align-items:center"><h1>Voluntari</h1><button class="btn sm ghost fit" onclick="goStores()">← Înapoi</button></div>
-    <div class="row"><input id="vl-q" placeholder="Caută nume, ID, școală…" oninput="renderVols()"><select id="vl-role" class="fit" style="width:auto" onchange="renderVols()"><option value="">Toți</option><option value="ELEV">Elevi</option><option value="ADULT">Adulți</option><option value="PROFESOR">Profesori</option><option value="COORD">Coordonatori</option></select></div>
+    <div class="row"><input id="vl-q" placeholder="Caută nume, ID, școală…" oninput="renderVols()"><select id="vl-role" class="fit" style="width:auto" onchange="renderVols()"><option value="">Toți</option><option value="ELEV">Elevi</option><option value="ADULT">Adulți</option><option value="PROFESOR">Profesori</option><option value="PARINTE">Părinți</option><option value="COORD">Coordonatori</option></select></div>
     <div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="editVolunteer(null)">+ Voluntar nou</button><button class="btn" onclick="goImport()">⬆ Import listă</button></div>
     <p class="muted" id="vl-meta"></p>
     <div class="card"><ul class="list" id="vl-list"></ul></div>
@@ -328,7 +333,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
     <div class="row" style="align-items:center"><h1>Import voluntari</h1><button class="btn sm ghost fit" onclick="goVolunteers()">← Înapoi</button></div>
     <div class="card">
       <p class="muted" style="margin-top:0">Copiați rândurile din Excel / Google Sheets <b>cu tot cu rândul de antet</b> și lipiți-le mai jos (sau încărcați un fișier .csv). Coloane recunoscute:</p>
-      <p style="font-size:13px"><b>Nume complet</b>*, <b>Rol</b>* (Elev / Voluntar adult / Profesor / Coordonator), <b>Județ</b>*, Oraș, Școala, Profesor îndrumător, Telefon, Disponibilitate, Nume afișat — și opțional arondarea: <b>Magazin</b> (cod, ex. CT01), <b>Zi</b> (11.12.2027; gol = toate zilele), <b>Interval</b> (10:00-12:00; gol = toată ziua), <b>Rol în tură</b> (Voluntar / Coordonator tură / Buddy).</p>
+      <p style="font-size:13px"><b>Nume complet</b>*, <b>Rol</b>* (Elev / Voluntar adult / Părinte / Profesor / Coordonator), <b>Județ</b>*, Oraș, Școala, Profesor îndrumător, Telefon, Disponibilitate, Nume afișat — și opțional arondarea: <b>Magazin</b> (cod, ex. CT01), <b>Zi</b> (11.12.2027; gol = toate zilele), <b>Interval</b> (10:00-12:00; gol = toată ziua), <b>Rol în tură</b> (Voluntar / Coordonator tură / Buddy).</p>
       <button class="btn sm ghost" onclick="downloadTemplate()">⬇ Descarcă modelul (CSV)</button>
       <textarea id="im-text" style="min-height:160px;margin-top:10px;font-size:14px" placeholder="Nume complet	Rol	Județ	…"></textarea>
       <input type="file" id="im-file" accept=".csv,.txt,.tsv" style="margin-top:8px;font-size:14px">
@@ -364,6 +369,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       </div>
     </div>
     <button class="btn big hidden" id="btn-vols" onclick="goVolunteers()">👥 Voluntari (listă, import, editare)</button>
+    <button class="btn big ghost hidden" id="btn-newstore" onclick="editStore(null)">🏬 + Magazin nou</button>
     <div id="stores-list"></div>
     <button class="btn ghost big hidden" id="btn-coord-dash" onclick="goDashboard()">📊 Totalurile magazinelor mele</button>
   </section>
@@ -381,11 +387,19 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
     <div class="card" id="sp-day"></div>
     <div class="card">
       <div class="row" style="align-items:center"><h2 style="margin:0">Echipa</h2><select id="sp-date" class="fit" style="width:auto;font-size:15px;padding:8px" onchange="goStore(CUR_STORE, this.value)"></select></div>
+      <button class="btn big" onclick="goRoster(CUR_STORE)" style="margin-top:6px">📋 Programul voluntarilor — toate zilele și turele</button>
       <ul class="list" id="sp-team"></ul>
       <div class="grid2" style="margin-top:8px"><button class="btn sm hidden" id="sp-assign" onclick="assignFlow()">+ Arondează voluntar</button><button class="btn sm ghost" onclick="substituteFlow(null)">+ Voluntar nou (înlocuitor)</button></div>
     </div>
     <div class="card" id="sp-mgr"></div>
     <div class="card"><h2>Ture, fișe și PV-uri</h2><ul class="list" id="sp-sessions"></ul></div>
+  </section>
+
+  <!-- ===================== PROGRAM VOLUNTARI (pe zile și ture) ===================== -->
+  <section class="scr" id="scr-roster">
+    <div class="row" style="align-items:center"><div><h1 id="ro-title" style="margin-bottom:0">Program voluntari</h1><div class="muted" id="ro-meta"></div></div><button class="btn sm ghost fit" onclick="goStore(CUR_STORE)">← Magazin</button></div>
+    <div class="chips" id="ro-days" style="margin:10px 0"></div>
+    <div id="ro-body"></div>
   </section>
 
   <!-- ===================== ENTRIES (coordonator) ===================== -->
@@ -470,7 +484,7 @@ function fmtCat(a, c) {
 }
 const MEAS_UNITS = { MASS: ['g', 'kg'], VOLUME: ['ml', 'L'] };
 const STATUS_RO = { OPEN: 'DESCHISĂ', FROZEN: 'ÎNGHEȚATĂ', REOPENED_AUDIT: 'ÎN REVIZIE', EMIS: 'EMIS', CONFIRMAT: 'CONFIRMAT', IN_REVIZIE: 'ÎN REVIZIE', INLOCUIT: 'ÎNLOCUIT', ACTIVE: 'activă', VOIDED: 'ANULATĂ' };
-const ROLE_RO = { ELEV: 'Elev', ADULT: 'Voluntar adult', COORD: 'Coordonator', PROFESOR: 'Profesor', VOLUNTAR: 'Voluntar', COORD_TURA: 'Coordonator tură', RESP_MAGAZIN: 'Responsabil magazin', BUDDY: 'Buddy' };
+const ROLE_RO = { ELEV: 'Elev', ADULT: 'Voluntar adult', COORD: 'Coordonator', PROFESOR: 'Profesor', PARINTE: 'Părinte', VOLUNTAR: 'Voluntar', COORD_TURA: 'Coordonator tură', RESP_MAGAZIN: 'Responsabil magazin', BUDDY: 'Buddy' };
 const pill = s => `<span class="pill ${esc(s)}">${esc(STATUS_RO[s] || s)}</span>`;
 const cat = id => (BOOT && BOOT.categories || []).find(c => c.id === id);
 const pack = id => (BOOT && BOOT.packaging || []).find(p => p.id === id);
@@ -578,7 +592,7 @@ async function init() {
   flushQueue();
 }
 // Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
-const MIN_API_VERSION = '1.5.0';
+const MIN_API_VERSION = '1.6.0';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
 let API_OK = true, BOOT_STALE = '';
 // Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
@@ -1168,9 +1182,11 @@ function renderTime() {
   if (!SUMMARY) return;
   const s = SUMMARY.session, left = Math.round((s.deadline_ms - (Date.now() + clockOffset)) / 60000);
   const endLeft = left - (BOOT ? BOOT.grace_minutes : 30);
+  const dayEndTxt = s.day_end_ms ? (Date.now() + clockOffset < s.day_end_ms ? ` · voluntariatul de azi se încheie la <b>${esc(s.day_end)}</b>` : ` · <b style="color:var(--warn)">ora de încheiere (${esc(s.day_end)}) a trecut</b> — finalizați sacoșele din coș`) : '';
   $('#ses-time').innerHTML = s.status !== 'OPEN' ? '' : s.auto_extend
     ? (endLeft >= 0 ? `Tura ${esc(s.shift_label)} · mai sunt <b>${endLeft} min</b> până la ora de final` : `<b style="color:var(--warn)">Tura s-a prelungit automat</b> (+${-endLeft} min) — continuați; coordonatorul o închide la predare.`)
     : (left >= 0 ? `Timp rămas pentru introducere: <b>${left} min</b> (include ${BOOT ? BOOT.grace_minutes : 30} min toleranță)` : `<b style="color:var(--err)">Timpul turei a expirat${S.lvl === 'VOL' ? ' — doar coordonatorul mai poate introduce' : ''}.</b>`);
+  if (dayEndTxt && s.status === 'OPEN') $('#ses-time').innerHTML += dayEndTxt;
 }
 function renderSummary() {
   const sid = curSid();
@@ -1256,9 +1272,11 @@ async function goStores() {
   try {
     const list = await api('listStores');
     $('#btn-vols').classList.toggle('hidden', !(isAdmin() || list.some(x => x.is_manager)));
-    $('#stores-list').innerHTML = list.length ? list.map(s => `<div class="card" style="cursor:pointer" onclick="goStore('${esc(s.store_id)}')">
-      <div class="row" style="align-items:center"><div><b>${esc(s.name)}</b><div class="muted">${esc(s.city)} · ${esc(s.county)} · ${esc(s.store_id)}${s.is_manager ? ' · responsabil' : ''}</div></div>
-      <div class="fit">${s.open_sessions.map(o => pill(o.status)).join(' ') || '<span class="muted">fără tură</span>'}</div></div></div>`).join('')
+    $('#btn-newstore').classList.toggle('hidden', S.lvl !== 'NATIONAL');
+    window._stores = list;
+    $('#stores-list').innerHTML = list.length ? list.map((s, i) => `<div class="card" style="cursor:pointer;${s.status === 'INACTIVE' ? 'opacity:.55' : ''}" onclick="goStore('${esc(s.store_id)}')">
+      <div class="row" style="align-items:center"><div><b>${esc(s.name)}</b>${s.status === 'INACTIVE' ? ' <span class="vtag">inactiv</span>' : ''}<div class="muted">${esc(s.city)} · ${esc(s.county)} · ${esc(s.store_id)}${s.is_manager ? ' · responsabil' : ''}</div></div>
+      <div class="fit">${s.open_sessions.map(o => pill(o.status)).join(' ') || '<span class="muted">fără tură</span>'}${S.lvl === 'NATIONAL' ? ` <button class="qbtn" onclick="event.stopPropagation();editStore(${i})" title="Editează magazinul">✎</button>` : ''}</div></div></div>`).join('')
       : '<div class="card banner warn">Nu ai magazine arondate. Contactează adminul.</div>';
   } catch (e) { handleErr(e); }
 }
@@ -1301,17 +1319,20 @@ function renderStore() {
   // ---- selector zi (zilele campaniei + ziua curentă)
   const days = Array.from(new Set([(BOOT && BOOT.today) || d.date, d.date].concat((BOOT && BOOT.campaign_days) || []))).sort();
   $('#sp-date').innerHTML = days.map(x => `<option value="${esc(x)}" ${x === d.date ? 'selected' : ''}>${esc(x.slice(8, 10) + '.' + x.slice(5, 7))}</option>`).join('');
-  // ---- ziua: PV de predare-primire
-  const dy = d.day, canDay = d.can_manage && !dy.not_closed.length && (dy.uncovered > 0 || dy.review.length > 0);
-  $('#sp-day').innerHTML = `<h2>Ziua ${esc(dy.date)} — PV de predare-primire</h2>
-    <p class="muted" style="margin-top:0">Se semnează la finalul zilei și cumulează toate turele închise. Alimentele pot fi ridicate oricând din cutia mare — au fost numărate la primire.</p>
-    <div class="tot"><div>Ture în ziua aceasta</div><div class="v">${dy.shifts}</div>
-      <div>Ture încă deschise</div><div class="v" ${dy.not_closed.length ? 'style="color:var(--warn)"' : ''}>${dy.not_closed.length ? esc(dy.not_closed.join(', ')) : '—'}</div>
-      <div>Ture închise neincluse în PV</div><div class="v">${dy.uncovered}</div></div>
-    ${dy.review.length ? `<div class="banner warn">PV în revizie: ${esc(dy.review.join(', '))} — re-emite după re-închiderea turei.</div>` : ''}
-    ${d.can_manage ? `<button class="btn ${canDay ? 'pri' : ''} big" ${canDay ? '' : 'disabled'} onclick="issueDayPVFlow()">📝 ${dy.review.length ? 'Re-emite PV-ul revizuit' : 'Emite PV de predare-primire'}</button>
-      ${!canDay ? `<p class="muted" style="margin-bottom:0">${dy.not_closed.length ? 'Închide întâi turele deschise.' : 'Nu există ture noi de inclus.'}</p>` : ''}` : ''}
-    ${dy.day_pvs.length ? `<ul class="list" style="margin-top:8px">${dy.day_pvs.map(p => `<li><div class="main"><a href="#" onclick="showPV('${esc(p.pv_number)}');return false"><b>${esc(p.pv_number)}</b></a><div class="sub">${nf3(p.est_total_kg)} kg · emis ${esc(String(p.issued_at).slice(11, 16))}</div></div>${pill(p.status)}</li>`).join('')}</ul>` : ''}`;
+  // ---- ziua: PV de predare-primire la cerere (intermediar oricând, final din intermediare)
+  const dy = d.day, un = dy.uncovered || { entries: 0, bags: 0, kg: 0, from: '' };
+  const canInt = d.can_manage && (un.entries > 0 || dy.review.length > 0), canFin = d.can_manage && !dy.review.length && (un.entries > 0 || dy.ints.length > 0);
+  $('#sp-day').innerHTML = `<h2>Ziua ${esc(dy.date.slice(8, 10) + '.' + dy.date.slice(5, 7))} — PV de predare-primire</h2>
+    <p class="muted" style="margin-top:0">Emiteți un <b>PV intermediar</b> oricând e nevoie (ex. la ridicarea cutiei de către transport): cuprinde tot ce s-a strâns de la PV-ul precedent până acum. La final, <b>PV-ul final al zilei</b> le cumulează pe toate.</p>
+    <div class="tot"><div>Necuprins încă în niciun PV${un.from ? ' (după ' + esc(un.from.slice(11, 16)) + ')' : ''}</div><div class="v" ${un.entries ? 'style="color:var(--warn)"' : ''}>${nf3(un.kg)} kg · ${un.bags} sac.</div>
+      <div>Ture deschise acum</div><div class="v">${dy.not_closed.length ? esc(dy.not_closed.join(', ')) : '—'}</div></div>
+    ${dy.review.length ? `<div class="banner warn">În revizie (după o corectură): ${esc(dy.review.join(', '))} — re-emiteți-l înainte de PV-ul final.</div>` : ''}
+    ${d.can_manage ? `<div class="grid2" style="margin-top:10px">
+      <button class="btn ${canInt ? 'pri' : ''}" ${canInt ? '' : 'disabled'} onclick="issuePVFlow('INT')">📝 ${dy.review.length ? 'Re-emite PV revizuit' : 'PV intermediar acum'}</button>
+      <button class="btn ${canFin ? 'warn' : ''}" ${canFin ? '' : 'disabled'} onclick="issuePVFlow('FINAL')">🏁 PV final al zilei</button></div>` : ''}
+    ${dy.ints.length || dy.final ? `<ul class="list" style="margin-top:8px">${dy.ints.map(p => `<li><div class="main"><a href="#" onclick="showPV('${esc(p.pv_number)}');return false"><b>${esc(p.pv_number)}</b></a><div class="sub">intermediar · ${esc(p.from || '…')}–${esc(p.to)} · ${nf3(p.est_total_kg)} kg${p.store_rep_name ? ' · semnat: ' + esc(p.store_rep_name) : ''}</div></div>${pill(p.status)}</li>`).join('')}
+      ${dy.final ? `<li><div class="main"><a href="#" onclick="showPV('${esc(dy.final.pv_number)}');return false"><b>🏁 ${esc(dy.final.pv_number)}</b></a><div class="sub">PV final · ${nf3(dy.final.est_total_kg)} kg${dy.final.store_rep_name ? ' · semnat: ' + esc(dy.final.store_rep_name) : ''}</div></div>${pill(dy.final.status)}</li>` : ''}</ul>` : ''}
+    ${(dy.legacy || []).length ? `<p class="muted">PV-uri în format vechi: ${dy.legacy.map(p => `<a href="#" onclick="showPV('${esc(p.pv_number)}');return false">${esc(p.pv_number)}</a>`).join(', ')}</p>` : ''}`;
   // ---- echipa (arondări)
   $('#sp-assign').classList.toggle('hidden', !d.is_manager);
   $('#sp-team').innerHTML = d.team.length ? d.team.map(t => `<li><div class="main">${esc(t.display_name)} <span class="muted">${esc(ROLE_RO[t.role] || t.role)}</span>${t.shift_role === 'COORD_TURA' || t.shift_role === 'RESP_MAGAZIN' ? `<span class="vtag">${t.has_pin ? '🔑 PIN' : 'fără PIN'}</span>` : ''}
@@ -1328,19 +1349,101 @@ function renderStore() {
       ${s.status === 'FROZEN' && d.is_admin ? `<button class="btn sm ghost" onclick="reopenFlow('${esc(s.session_id)}')">Redeschide</button>` : ''}</li>`;
   }).join('') : '<li class="muted">Nicio tură încă.</li>';
 }
-async function issueDayPVFlow() {
-  const dy = STORE.day;
-  const r = await modal(dy.review.length ? 'Re-emite PV-ul revizuit' : 'PV de predare-primire', `<p>Se emite PV-ul zilei <b>${esc(dy.date)}</b> pentru <b>${esc(STORE.store.name)}</b>, cumulând ${dy.review.length ? 'turele PV-ului în revizie' : dy.uncovered + ' ture închise'}.</p>
-    <p class="muted">După emitere: tipăriți / arătați PV-ul, semnați cu reprezentantul magazinului, apoi „✓ Confirmă” cu numele acestuia.</p>`,
-    [{ label: 'Renunț', value: 0 }, { label: 'Emite PV', value: 1, cls: 'pri' }]);
+async function issuePVFlow(kind) {
+  const dy = STORE.day, un = dy.uncovered;
+  const fin = kind === 'FINAL';
+  const body = fin
+    ? `<p>Se emite <b>PV-ul final</b> al zilei ${esc(dy.date)} pentru <b>${esc(STORE.store.name)}</b>, compus din ${rp(dy.ints.length, 'PV intermediar', 'PV-uri intermediare')}${un.entries ? ' + un ultim intermediar automat pentru cele ' + nf3(un.kg) + ' kg necuprinse' : ''}.</p>
+       ${dy.not_closed.length ? `<div class="banner warn">Sunt ture încă deschise (${esc(dy.not_closed.join(', '))}). Donațiile introduse după emitere vor cere re-emiterea PV-ului final.</div>` : ''}`
+    : dy.review.length ? `<p>Se re-emite <b>${esc(dy.review[0])}</b> (aceeași fereastră orară, fără intrările anulate) ca versiune nouă.</p>`
+    : `<p>Se emite un <b>PV intermediar</b> pentru <b>${nf3(un.kg)} kg</b> din ${un.bags} sacoșe, strânse ${un.from ? 'după ' + esc(un.from.slice(11, 16)) : 'de la începutul zilei'} până acum.</p>`;
+  const r = await modal(fin ? 'PV final al zilei' : 'PV intermediar', body + `<p class="muted">După emitere: tipăriți / arătați PV-ul, semnați cu reprezentantul magazinului, apoi „✓ Confirmă” cu numele acestuia.</p>`,
+    [{ label: 'Renunț', value: 0 }, { label: fin ? 'Emite PV final' : 'Emite PV', value: 1, cls: 'pri' }]);
   if (!r.value) return;
-  try { const pv = await api('issueDayPV', { store_id: CUR_STORE, date: dy.date }); toast('PV ' + pv.pv_number + ' emis.', 'ok', 5000); renderPV(pv); show('scr-pv'); }
+  try { const pv = await api('issuePV', { store_id: CUR_STORE, date: dy.date, kind: kind }); toast('PV ' + pv.pv_number + ' emis.', 'ok', 5000); renderPV(pv); show('scr-pv'); }
   catch (e) { handleErr(e); }
 }
-async function removeAssignment(id, name) {
+async function removeAssignment(id, name, after) {
   const r = await modal('Scoți arondarea?', `<p>${esc(name)} nu va mai apărea în echipa acestei ture/zile. Istoricul (intrări, participare) rămâne neschimbat.</p>`, [{ label: 'Nu', value: 0 }, { label: 'Scoate', value: 1, cls: 'err' }]);
   if (!r.value) return;
-  try { await api('removeAssignment', { assignment_id: id }); toast('Arondare scoasă.', 'ok'); goStore(CUR_STORE); } catch (e) { handleErr(e); }
+  try { await api('removeAssignment', { assignment_id: id }); toast('Arondare scoasă.', 'ok'); after ? after() : goStore(CUR_STORE); } catch (e) { handleErr(e); }
+}
+/* ---------------- PROGRAMUL VOLUNTARILOR (magazin → zi → tură de 2 h) ---------------- */
+let ROSTER = null, RO_DAY = '';
+async function goRoster(storeId) {
+  show('scr-roster'); $('#ro-body').innerHTML = '<div class="card muted">Se încarcă…</div>';
+  try {
+    ROSTER = await api('storeRoster', { store_id: storeId });
+    if (!RO_DAY || ROSTER.days.indexOf(RO_DAY) < 0) RO_DAY = ROSTER.days.indexOf((BOOT && BOOT.today) || '') >= 0 ? BOOT.today : ROSTER.days[0];
+    renderRoster();
+  } catch (e) { handleErr(e); }
+}
+const DOW = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+const dayLabel = x => { const d = new Date(x + 'T12:00:00'); return DOW[d.getDay()] + ' ' + x.slice(8, 10) + '.' + x.slice(5, 7); };
+const RO_ORDER = { RESP_MAGAZIN: 0, COORD_TURA: 1, BUDDY: 3, VOLUNTAR: 2 };
+const ROLE_ORDER = { PROFESOR: 0, COORD: 0, ADULT: 1, ELEV: 2, PARINTE: 3 };
+function renderRoster() {
+  const R0 = ROSTER, d = RO_DAY;
+  $('#ro-title').textContent = R0.store.name;
+  const inDay = R0.items.filter(i => !i.date || i.date === d);
+  const persons = new Set(inDay.map(i => i.volunteer_id));
+  $('#ro-meta').textContent = `${dayLabel(d)} · ${persons.size} persoane · ${inDay.filter(i => i.conflict).length ? '⚠ suprapuneri cu alt magazin' : 'fără suprapuneri'}`;
+  $('#ro-days').innerHTML = R0.days.map(x => { const n = new Set(R0.items.filter(i => !i.date || i.date === x).map(i => i.volunteer_id)).size;
+    return `<button class="chip ${x === d ? 'sel' : ''}" onclick="RO_DAY='${esc(x)}';renderRoster()">${esc(dayLabel(x))} <small>(${n})</small></button>`; }).join('');
+  const slot = (title, list, preShift) => {
+    const sorted = list.slice().sort((a, b) => (RO_ORDER[a.shift_role] ?? 2) - (RO_ORDER[b.shift_role] ?? 2) || (ROLE_ORDER[a.role] ?? 2) - (ROLE_ORDER[b.role] ?? 2) || a.full_name.localeCompare(b.full_name, 'ro'));
+    const nCoord = list.filter(i => i.shift_role === 'COORD_TURA' || i.shift_role === 'RESP_MAGAZIN').length;
+    return `<div class="card ro-shift"><h3><span>${esc(title)}</span><span class="cnt">${list.length} pers.${preShift !== null && !nCoord ? ' · <span style="color:var(--warn)">fără coordonator</span>' : ''}</span></h3>
+      ${sorted.map(i => `<div class="ro-p"><div class="main"><b ${R0.can_manage ? `style="cursor:pointer" onclick="editVolunteerById('${esc(i.volunteer_id)}')"` : ''}>${esc(i.full_name)}</b>
+        <span class="vtag">${esc(ROLE_RO[i.role] || i.role)}</span>${i.shift_role === 'COORD_TURA' ? '<span class="vtag">coord. tură' + (i.has_pin ? ' 🔑' : ' · fără PIN') + '</span>' : ''}${i.shift_role === 'BUDDY' ? '<span class="vtag">buddy</span>' : ''}${i.active ? '' : '<span class="vtag">inactiv</span>'}
+        <div class="sub">${esc(i.school || '')}${!i.date ? ' · toate zilele' : ''}</div>
+        ${i.conflict ? `<div class="ro-warn">⚠ programat(ă) în același interval la ${esc(i.conflict.store_name)} (${esc(i.conflict.shift)})</div>` : ''}
+        ${/de verificat|de completat|de lămurit/.test(i.notes) ? `<div class="ro-warn">⚠ ${esc(i.notes)}</div>` : ''}</div>
+        ${i.phone ? `<a class="tel" href="tel:${esc(i.phone.replace(/\s/g, ''))}">📞 ${esc(i.phone)}</a>` : '<span class="muted" style="font-size:12px">fără tel.</span>'}
+        ${R0.can_manage ? `<button class="qbtn" style="color:var(--err)" onclick="removeAssignment('${esc(i.assignment_id)}','${esc(i.full_name)}',()=>goRoster(CUR_STORE))">✕</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:6px 0">Nimeni arondat încă.</p>'}
+      ${R0.can_manage && preShift !== null ? `<button class="btn sm ghost" style="margin-top:8px" onclick="assignFlow('${esc(d)}','${esc(preShift)}',()=>goRoster(CUR_STORE))">+ Adaugă în ${esc(title)}</button>` : ''}</div>`;
+  };
+  const allDay = inDay.filter(i => !i.shift_start);
+  $('#ro-body').innerHTML = R0.shifts.map(sh => slot(sh.label.replace('-', '–'), inDay.filter(i => i.shift_start && overlapsHHMM(i.shift_start, i.shift_end, sh.start, sh.end)), sh.label)).join('')
+    + (allDay.length ? slot('Toată ziua', allDay, null) : '')
+    + `<button class="btn ghost big" onclick="exportRosterCsv()">⬇ Descarcă programul (CSV)</button>`;
+}
+function overlapsHHMM(a1, a2, b1, b2) { const m = t => { const [h, mi] = String(t).split(':').map(Number); return h * 60 + mi; }; return m(a1) < m(b2) && m(a2) > m(b1); }
+async function editVolunteerById(vid) {
+  try { await loadVols(); } catch (e) { return handleErr(e); }
+  const i = (VOLS || []).findIndex(v => v.volunteer_id === vid);
+  if (i < 0) return toast('Voluntarul nu este în aria ta de gestiune.', 'warn');
+  window._vlist = VOLS; await editVolunteer(i);
+  goRoster(CUR_STORE);
+}
+function exportRosterCsv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['Magazin', 'Zi', 'Interval', 'Nume', 'Rol', 'Rol în tură', 'Școala / clasa', 'Telefon', 'Observații']];
+  ROSTER.items.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.shift_start || '').localeCompare(b.shift_start || '') || a.full_name.localeCompare(b.full_name, 'ro'))
+    .forEach(i => rows.push([ROSTER.store.name, i.date || 'toate zilele', i.shift_start ? i.shift_start + '-' + i.shift_end : 'toată ziua', i.full_name, ROLE_RO[i.role] || i.role, ROLE_RO[i.shift_role] || i.shift_role, i.school, i.phone, i.notes]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'program_' + ROSTER.store.store_id + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+/* ---------------- MAGAZINE (admin general) ---------------- */
+async function editStore(i) {
+  const st = i === null ? { status: 'ACTIVE', chain: 'Kaufland', city: 'Constanța', county: 'Constanța' } : Object.assign({ store_id: window._stores[i].store_id, name: window._stores[i].name, chain: window._stores[i].chain, city: window._stores[i].city, county: window._stores[i].county, status: window._stores[i].status }, window._stores[i].details || {});
+  const f = (id, label, val, attrs) => `<label>${label}</label><input id="${id}" value="${esc(val || '')}" ${attrs || ''}>`;
+  const r = await modal(i === null ? 'Magazin nou' : st.name, `
+    <div class="row"><div>${f('st-c', 'Cod *', st.store_id, (i === null ? '' : 'disabled ') + 'maxlength="12" style="text-transform:uppercase" placeholder="ex. KBRICK"')}</div><div>${f('st-ch', 'Lanț', st.chain)}</div></div>
+    ${f('st-n', 'Denumire *', st.name, 'placeholder="ex. Kaufland Brick Constanța"')}
+    <div class="row"><div>${f('st-o', 'Oraș', st.city)}</div><div>${f('st-j', 'Județ *', st.county)}</div></div>
+    ${f('st-a', 'Adresă', st.address)}
+    <h3>Date pentru PV (opționale)</h3>
+    ${f('st-ln', 'Firma care operează magazinul', st.legal_name)}${f('st-hq', 'Sediul social', st.legal_hq)}
+    <div class="row"><div>${f('st-rc', 'Nr. Reg. Comerțului', st.reg_com)}</div><div>${f('st-cui', 'CUI', st.cui)}</div></div>
+    <div class="row"><div>${f('st-nr', 'Nr. magazin', st.store_number)}</div><div><label>Stare</label><select id="st-s"><option value="ACTIVE" ${st.status !== 'INACTIVE' ? 'selected' : ''}>Activ</option><option value="INACTIVE" ${st.status === 'INACTIVE' ? 'selected' : ''}>Inactiv</option></select></div></div>
+    ${f('st-po', 'Asociația / fundația parteneră delegată', st.partner_org)}`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Salvează', value: 1, cls: 'pri', collect: b => ({ is_new: i === null, store_id: b.querySelector('#st-c').value, chain: b.querySelector('#st-ch').value, name: b.querySelector('#st-n').value,
+      city: b.querySelector('#st-o').value, county: b.querySelector('#st-j').value, address: b.querySelector('#st-a').value, legal_name: b.querySelector('#st-ln').value,
+      legal_hq: b.querySelector('#st-hq').value, reg_com: b.querySelector('#st-rc').value, cui: b.querySelector('#st-cui').value, store_number: b.querySelector('#st-nr').value,
+      status: b.querySelector('#st-s').value, partner_org: b.querySelector('#st-po').value }) }]);
+  if (!r.value) return;
+  try { const d = await api('saveStore', { store: r.data }); toast('Magazin salvat: ' + d.name + ' (' + d.store_id + ')', 'ok'); goStores(); } catch (e) { handleErr(e); }
 }
 // listă de voluntari (cache scurt) pentru ferestrele de alegere
 let VOLS = null, VOLS_AT = 0;
@@ -1363,20 +1466,21 @@ function wirePicker(type, selected, onlyActive) {
   q.oninput = draw; draw();
   return () => Array.from(sel);
 }
-async function assignFlow() {
+async function assignFlow(preDate, preShift, after) {
   try { await loadVols(); } catch (e) { return handleErr(e); }
   const days = (BOOT && BOOT.campaign_days) || [];
   const shifts = (BOOT && BOOT.shifts) || [];
+  const d0 = preDate !== undefined ? preDate : STORE.date;
   const pr = modal('Arondează voluntar la ' + STORE.store.name, `${pickerHtml('radio')}
-    <div class="row"><div><label>Ziua</label><select id="as-d"><option value="${esc(STORE.date)}">${esc(STORE.date)}</option>${days.filter(x => x !== STORE.date).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}<option value="">Toate zilele</option></select></div>
-    <div><label>Tura</label><select id="as-s"><option value="">Toată ziua</option>${shifts.map(x => `<option value="${esc(x.label)}">${esc(x.label)}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>Ziua</label><select id="as-d">${Array.from(new Set([d0].concat(days))).filter(Boolean).map(x => `<option value="${esc(x)}" ${x === d0 ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="" ${d0 === '' ? 'selected' : ''}>Toate zilele</option></select></div>
+    <div><label>Tura</label><select id="as-s"><option value="">Toată ziua</option>${shifts.map(x => `<option value="${esc(x.label)}" ${x.label === preShift ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div></div>
     <label>Rol în tură</label><select id="as-r"><option value="VOLUNTAR">Voluntar</option><option value="BUDDY">Buddy (însoțitor pentru elevi noi)</option><option value="COORD_TURA">Coordonator de tură</option>${STORE.is_admin ? '<option value="RESP_MAGAZIN">Responsabil magazin (zi)</option>' : ''}</select>
     <p class="muted">Coordonatorul de tură are nevoie de PIN (setat de admin) ca să deschidă/închidă tura.</p>`,
     [{ label: 'Renunț', value: 0 }, { label: 'Arondează', value: 1, cls: 'pri', collect: bx => ({ d: bx.querySelector('#as-d').value, s: bx.querySelector('#as-s').value, r: bx.querySelector('#as-r').value }) }]);
   const getSel = wirePicker('radio', [], true);
   const r = await pr; if (!r.value) return;
   const vid = getSel()[0]; if (!vid) return toast('Alege un voluntar.', 'warn');
-  try { await api('saveAssignment', { store_id: CUR_STORE, volunteer_id: vid, date: r.data.d, shift: r.data.s, shift_role: r.data.r }); toast('Arondat ✓', 'ok'); goStore(CUR_STORE); }
+  try { await api('saveAssignment', { store_id: CUR_STORE, volunteer_id: vid, date: r.data.d, shift: r.data.s, shift_role: r.data.r }); toast('Arondat ✓', 'ok'); after ? after() : goStore(CUR_STORE); }
   catch (e) { handleErr(e); }
 }
 async function managersFlow() {
@@ -1454,7 +1558,7 @@ async function substituteFlow(sid) {
   const r = await modal('Adaugă înlocuitor', `<p class="muted">Pentru un voluntar deja înregistrat introdu doar ID-ul. Altfel completează datele.</p>
     <label>ID existent (opțional)</label><input id="sb-id" placeholder="ex. V0042" style="text-transform:uppercase">
     <label>Nume complet</label><input id="sb-name">
-    <div class="row"><div><label>Rol</label><select id="sb-role"><option value="ELEV">Elev</option><option value="ADULT">Voluntar adult</option><option value="PROFESOR">Profesor</option><option value="COORD">Coordonator</option></select></div>
+    <div class="row"><div><label>Rol</label><select id="sb-role"><option value="ELEV">Elev</option><option value="ADULT">Voluntar adult</option><option value="PARINTE">Părinte</option><option value="PROFESOR">Profesor</option><option value="COORD">Coordonator</option></select></div>
     <div><label>Rol în tură</label><select id="sb-srole"><option value="VOLUNTAR">Voluntar</option><option value="BUDDY">Buddy</option>${STORE && STORE.is_manager ? '<option value="COORD_TURA">Coordonator tură</option>' : ''}</select></div></div>
     <label>Școala (pentru elevi)</label><input id="sb-school">
     <label>Profesor îndrumător</label><input id="sb-mentor">`,
@@ -1546,7 +1650,8 @@ function renderPV(d) {
   }).join('');
   const descRows = pvLines.filter(l => l.description).map(l => `<tr><td style="width:30%">${esc(l.name)}</td><td>${esc(l.description)}</td></tr>`).join('');
   const conv = lines.map(l => `<tr><td>${esc(l.name)}${l.on_pv ? '' : ' <i>(în afara PV)</i>'}</td><td class="n">${l.entries}</td><td class="n">${nf3(l.mass_kg)}</td><td class="n">${nf3(l.vol_l)}</td><td class="n">${l.vol_l ? NF.format(l.density) : '—'}</td><td class="n">${l.on_pv ? nf3(l.total_kg) : '—'}</td><td class="n">${l.pcs ? nf3(l.pcs) : '—'}</td></tr>`).join('');
-  const mem = s.members.map((m, i) => `<tr><td class="n">${i + 1}</td><td>${esc(m.full_name)}${s.shifts && m.school ? `<br><small>${esc(m.school)}</small>` : ''}</td><td>${esc(ROLE_RO[m.role] || m.role)}</td><td>${esc(ROLE_RO[m.member_role] || m.member_role)}</td><td>${esc(s.shifts ? m.shifts || '' : m.school || '')}</td></tr>`).join('');
+  const wide = !!(s.shifts || s.parts);
+  const mem = s.members.map((m, i) => `<tr><td class="n">${i + 1}</td><td>${esc(m.full_name)}${wide && m.school ? `<br><small>${esc(m.school)}</small>` : ''}</td><td>${esc(ROLE_RO[m.role] || m.role)}</td><td>${esc(ROLE_RO[m.member_role] || m.member_role)}</td><td>${esc(wide ? m.shifts || '' : m.school || '')}</td></tr>`).join('');
 
   $('#pv-doc').innerHTML = `<div class="pv">
     <div class="hd" style="border-bottom:0;align-items:flex-start">
@@ -1554,9 +1659,11 @@ function renderPV(d) {
       <div style="text-align:right;font-size:12px">Nr. <b>${esc(s.pv_number)}</b><br>Versiunea ${s.version} · <span class="stamp">${esc(STATUS_RO[st] || st)}</span></div>
     </div>
     <h2>PROCES VERBAL DE PREDARE-PRIMIRE</h2>
+    ${s.pv_type === 'INT' ? `<p class="ctr" style="margin:-2px 0 6px"><b>PV intermediar nr. ${esc(String(s.seq || ''))}</b> — produse primite între orele <b>${esc(s.window.from_label)}</b> și <b>${esc(s.window.to_label)}</b></p>` : ''}
+    ${s.pv_type === 'FINAL' ? `<p class="ctr" style="margin:-2px 0 6px"><b>PV FINAL al zilei</b> — cumulează ${rp(s.parts.length, 'PV intermediar', 'PV-uri intermediare')} (${esc(s.parts.map(x => x.from + '–' + x.to).join(', '))})</p>` : ''}
     <p class="ctr">Încheiat astăzi, ${fill(day)}</p>
     <p class="ctr">În magazinul ${fill(st0.name)} nr. ${fill(st0.store_number, 80)}</p>
-    <p class="ctr note">${s.shifts ? 'Turele zilei: ' + esc(s.shifts.map(x => x.shift_label).join(', ')) + ' · emis la ' + esc(s.issued_at.slice(11, 16)) : 'Tura ' + esc(s.session.shift_label) + ' · sesiunea ' + esc(s.session.session_id) + ' · închisă la ' + esc(s.session.closed_at.slice(11, 16))}</p>
+    <p class="ctr note">${s.pv_type === 'INT' || s.pv_type === 'FINAL' ? 'Emis la ' + esc(s.issued_at.slice(11, 16)) + (s.shifts && s.shifts.length ? ' · ture: ' + esc(s.shifts.map(x => x.shift_label).join(', ')) : '') : s.shifts ? 'Turele zilei: ' + esc(s.shifts.map(x => x.shift_label).join(', ')) + ' · emis la ' + esc(s.issued_at.slice(11, 16)) : 'Tura ' + esc(s.session.shift_label) + ' · sesiunea ' + esc(s.session.session_id) + ' · închisă la ' + esc(s.session.closed_at.slice(11, 16))}</p>
     <p>Între</p>
     <p>${fill(st0.legal_name, 320)} cu sediul social în ${fill(st0.legal_hq, 280)}, înregistrată la Registrul Comerțului cu nr. ${fill(st0.reg_com, 140)}, CUI ${fill(st0.cui, 120)}, prin reprezentantul său.</p>
     <p>Și</p>
@@ -1581,11 +1688,13 @@ function renderPV(d) {
       <table><tr><th>Categorie</th><th class="n">Intrări</th><th class="n">kg cântărite</th><th class="n">Litri</th><th class="n">kg/L</th><th class="n">Total kg PV</th><th class="n">Bucăți</th></tr>${conv}</table>
       ${offLines.some(l => l.entries) ? `<p class="note">Produsele din categoriile „în afara PV” (ex. nealimentare) au fost colectate și predate, dar nu fac obiectul tabelului de alimente din PV.</p>` : ''}
       <p class="note">Intrări valide: ${s.entries_active} · intrări anulate (excluse, cu motiv în jurnalul de audit): ${s.entries_voided}<br>
-        ${s.shifts ? `Prima tură deschisă de ${esc(s.session.opened_by_name)} la ${esc(s.session.opened_at)}; PV emis de ${esc(s.session.closed_by_name)} la ${esc(s.session.closed_at)}` : `Sesiune deschisă de ${esc(s.session.opened_by_name)} la ${esc(s.session.opened_at)}; înghețată de ${esc(s.session.closed_by_name)} la ${esc(s.session.closed_at)}`}${s.supersedes ? `<br>Înlocuiește PV ${esc(s.supersedes)} — motivul reviziei: ${esc(s.session.last_reopen_reason)}` : ''}</p>
-      ${s.shifts ? `<h3>Turele incluse</h3><table><tr><th>Tura</th><th>Fișa de tură</th><th>Închisă la</th><th class="n">Sacoșe</th><th class="n">Intrări</th><th class="n">Total kg</th></tr>${s.shifts.map(x => `<tr><td>${esc(x.shift_label)}</td><td>${esc(x.fisa || '')}</td><td>${esc(String(x.closed_at).slice(11, 16))}</td><td class="n">${x.bags}</td><td class="n">${x.entries}</td><td class="n">${nf3(x.total_kg)}</td></tr>`).join('')}</table>` : ''}
+        ${s.pv_type === 'INT' || s.pv_type === 'FINAL' ? `PV emis de ${esc(s.session.closed_by_name)} la ${esc(s.session.closed_at)}` : s.shifts ? `Prima tură deschisă de ${esc(s.session.opened_by_name)} la ${esc(s.session.opened_at)}; PV emis de ${esc(s.session.closed_by_name)} la ${esc(s.session.closed_at)}` : `Sesiune deschisă de ${esc(s.session.opened_by_name)} la ${esc(s.session.opened_at)}; înghețată de ${esc(s.session.closed_by_name)} la ${esc(s.session.closed_at)}`}${s.supersedes ? `<br>Înlocuiește PV ${esc(s.supersedes)} — motivul reviziei: ${esc(s.session.last_reopen_reason)}` : ''}</p>
+      ${s.parts ? `<h3>PV-uri intermediare cumulate</h3><table><tr><th>PV</th><th>Interval</th><th class="n">Sacoșe</th><th class="n">Intrări</th><th class="n">Total kg</th><th>Semnat (magazin)</th></tr>${s.parts.map(x => `<tr><td>${esc(x.pv_number)}</td><td>${esc(x.from)}–${esc(x.to)}</td><td class="n">${x.bags}</td><td class="n">${x.entries}</td><td class="n">${nf3(x.total_kg)}</td><td>${esc(x.store_rep_name || (x.status === 'CONFIRMAT' ? 'da' : '—'))}</td></tr>`).join('')}
+        <tr class="totrow"><td>TOTAL</td><td></td><td class="n">${s.bags}</td><td class="n">${s.entries_active}</td><td class="n">${nf3(s.totals.est_kg)}</td><td></td></tr></table>` : ''}
+      ${s.shifts && s.pv_type !== 'INT' ? `<h3>Turele incluse</h3><table><tr><th>Tura</th><th>Fișa de tură</th><th>Închisă la</th><th class="n">Sacoșe</th><th class="n">Intrări</th><th class="n">Total kg</th></tr>${s.shifts.map(x => `<tr><td>${esc(x.shift_label)}</td><td>${esc(x.fisa || '')}</td><td>${esc(String(x.closed_at).slice(11, 16))}</td><td class="n">${x.bags}</td><td class="n">${x.entries}</td><td class="n">${nf3(x.total_kg)}</td></tr>`).join('')}</table>` : ''}
       <h3>Voluntari participanți</h3>
-      <table><tr><th class="n">#</th><th>Nume</th><th>Calitate</th><th>Rol</th><th>${s.shifts ? 'Ture' : 'Școala'}</th></tr>${mem || '<tr><td colspan="5">—</td></tr>'}</table>
-      <div class="foot">Amprentă snapshot: <b>${esc(d.snapshot_hash)}</b> · ${esc(s.campaign_name)} · Document generat automat ${s.shifts ? 'la emiterea PV-ului zilnic, din turele închise' : 'la înghețarea sesiunii'}; orice rectificare se face prin redeschidere auditată și emiterea unei versiuni noi (-R1, -R2…).</div>
+      <table><tr><th class="n">#</th><th>Nume</th><th>Calitate</th><th>Rol</th><th>${s.shifts || s.parts ? 'Ture' : 'Școala'}</th></tr>${mem || '<tr><td colspan="5">—</td></tr>'}</table>
+      <div class="foot">Amprentă snapshot: <b>${esc(d.snapshot_hash)}</b> · ${esc(s.campaign_name)} · Document generat automat ${s.pv_type === 'INT' ? 'la cerere, pentru intervalul orar indicat' : s.pv_type === 'FINAL' ? 'din PV-urile intermediare ale zilei' : s.shifts ? 'la emiterea PV-ului zilnic, din turele închise' : 'la înghețarea sesiunii'}; orice rectificare se face prin redeschidere auditată și emiterea unei versiuni noi (-R1, -R2…).</div>
     </div>
   </div>`;
 }
@@ -1637,7 +1746,7 @@ async function editVolunteer(i) {
   const f = (id, label, val, attrs) => `<label>${label}</label><input id="${id}" value="${esc(val || '')}" ${attrs || ''}>`;
   const pr = modal(i === null ? 'Voluntar nou' : v.full_name + ' (' + v.volunteer_id + ')', `
     ${f('ve-n', 'Nume complet *', v.full_name, 'maxlength="80"')}${f('ve-d', 'Nume afișat în echipă (ex. „Ana P.”)', v.display_name, 'maxlength="40"')}
-    <div class="row"><div><label>Rol *</label><select id="ve-r">${['ELEV', 'ADULT', 'PROFESOR', 'COORD'].map(r => `<option value="${r}" ${v.role === r ? 'selected' : ''}>${ROLE_RO[r]}</option>`).join('')}</select></div><div>${f('ve-c', 'Județ *', v.county)}</div></div>
+    <div class="row"><div><label>Rol *</label><select id="ve-r">${['ELEV', 'ADULT', 'PARINTE', 'PROFESOR', 'COORD'].map(r => `<option value="${r}" ${v.role === r ? 'selected' : ''}>${ROLE_RO[r]}</option>`).join('')}</select></div><div>${f('ve-c', 'Județ *', v.county)}</div></div>
     <div class="row"><div>${f('ve-o', 'Oraș', v.city)}</div><div>${f('ve-p', 'Telefon', v.phone, 'inputmode="tel"')}</div></div>
     ${f('ve-s', 'Școala', v.school)}${f('ve-m', 'Profesor îndrumător', v.mentor_name)}${f('ve-a', 'Disponibilitate (ex. 11.12 08-12; 12.12 toată ziua)', v.availability)}${f('ve-x', 'Observații', v.notes)}
     ${S.lvl === 'NATIONAL' ? `<label>Nivel de administrare</label><select id="ve-l">${['NONE', 'REGIONAL', 'NATIONAL'].map(l => `<option value="${l}" ${v.admin_level === l ? 'selected' : ''}>${l === 'NONE' ? 'Fără (voluntar / coordonator)' : l === 'REGIONAL' ? 'Admin regional (județele din câmpul Județ, separate prin virgulă)' : 'Admin național'}</option>`).join('')}</select>` : ''}
