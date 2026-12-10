@@ -420,6 +420,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       <ul class="list" id="sp-team"></ul>
       <div class="grid2" style="margin-top:8px"><button class="btn sm hidden" id="sp-assign" onclick="assignFlow()">+ Arondează voluntar</button><button class="btn sm ghost" onclick="substituteFlow(null)">+ Voluntar nou (înlocuitor)</button></div>
     </div>
+    <div class="card" id="sp-shifts"></div>
     <div class="card" id="sp-mgr"></div>
     <div class="card"><h2>Ture, fișe și PV-uri</h2><ul class="list" id="sp-sessions"></ul></div>
   </section>
@@ -622,7 +623,7 @@ async function init() {
   flushQueue();
 }
 // Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
-const MIN_API_VERSION = '1.7.1';
+const MIN_API_VERSION = '1.7.2';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
 let API_OK = true, BOOT_STALE = '';
 // Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
@@ -1439,6 +1440,10 @@ function renderStore() {
   $('#sp-team').innerHTML = d.team.length ? d.team.map(t => `<li><div class="main">${esc(t.display_name)} <span class="muted">${esc(ROLE_RO[t.role] || t.role)}</span>${t.shift_role === 'COORD_TURA' || t.shift_role === 'RESP_MAGAZIN' ? `<span class="vtag">${t.has_pin ? '🔑 PIN' : 'fără PIN'}</span>` : ''}
     <div class="sub">${esc(ROLE_RO[t.shift_role] || t.shift_role)} · ${t.shift_start ? esc(t.shift_start + '–' + t.shift_end) : 'toată ziua'}${t.all_days ? ' · toate zilele' : ''}${t.is_substitute ? ' · înlocuitor' : ''}${t.school ? ' · ' + esc(t.school) : ''}</div></div>
     ${d.can_manage && t.assignment_id ? `<button class="qbtn" onclick="removeAssignment('${esc(t.assignment_id)}','${esc(t.display_name)}')" style="color:var(--err)">✕</button>` : ''}</li>`).join('') : '<li class="muted">Nicio arondare pentru această zi.</li>';
+  // ---- intervalele turelor magazinului
+  $('#sp-shifts').innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0">⏱ Intervalele turelor</h2>${d.is_manager ? '<button class="btn sm ghost fit" onclick="shiftsFlow()">✎ Stabilește</button>' : ''}</div>
+    <p style="margin:8px 0 0">${d.shifts.map(x => `<b>${esc(x.label.replace('-', '–'))}</b> <span class="muted">(${esc(x.code)})</span>`).join(' · ') || '<span class="muted">—</span>'}</p>
+    ${d.own_shifts ? '' : '<p class="muted" style="margin:6px 0 0">Magazinul folosește intervalele globale. Stabilește-le pe ale lui cu „✎”.</p>'}`;
   // ---- responsabili magazin
   $('#sp-mgr').innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0">Responsabili magazin</h2>${d.is_admin ? '<button class="btn sm ghost fit" onclick="managersFlow()">✎ Schimbă</button>' : ''}</div>
     <p style="margin:8px 0 0">${d.managers.length ? d.managers.map(m => `${esc(m.display_name)} <span class="muted">(${esc(m.volunteer_id)})</span>${m.has_pin ? '' : ' <span class="vtag">fără PIN</span>'}`).join('<br>') : '<span class="muted">Niciunul desemnat.</span>'}</p>`;
@@ -1449,6 +1454,26 @@ function renderStore() {
       <div class="sub">${pvs.map(p => `fișă <a href="#" onclick="showPV('${esc(p.pv_number)}');return false">${esc(p.pv_number)}</a> ${pill(p.status)}`).join('<br>') || 'tură în curs'}${s.day_pv ? `<br>în PV <a href="#" onclick="showPV('${esc(s.day_pv)}');return false">${esc(s.day_pv)}</a>` : ''}</div></div>
       ${s.status === 'FROZEN' && d.is_admin ? `<button class="btn sm ghost" onclick="reopenFlow('${esc(s.session_id)}')">Redeschide</button>` : ''}</li>`;
   }).join('') : '<li class="muted">Nicio tură încă.</li>';
+}
+// intervalele turelor pentru magazinul curent (responsabili / admin)
+async function shiftsFlow() {
+  const OFICIAL = [['09:00', '11:00'], ['11:00', '13:00'], ['13:00', '15:00'], ['15:00', '17:00'], ['17:00', '19:00']];
+  let rows = STORE.shifts.map(x => [x.start, x.end]);
+  const draw = () => {
+    $('#sf-list').innerHTML = rows.map((r, i) => `<div class="row" style="align-items:center;margin-top:8px"><input type="time" value="${esc(r[0])}" data-i="${i}" data-k="0"><span class="fit">–</span><input type="time" value="${esc(r[1])}" data-i="${i}" data-k="1"><button class="qbtn fit" data-del="${i}" style="color:var(--err)">✕</button></div>`).join('') || '<p class="muted">Niciun interval — se vor folosi cele globale.</p>';
+    $('#sf-list').querySelectorAll('input').forEach(inp => inp.onchange = () => { rows[+inp.dataset.i][+inp.dataset.k] = inp.value; });
+    $('#sf-list').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
+  };
+  const pr = modal('Intervalele turelor — ' + STORE.store.name, `<p class="muted" style="margin-top:0">Fiecare interval are codul lui de tură (ziua + ${esc((STORE.shifts[0] && STORE.shifts[0].code || '').replace(/^\d{2}/, '').replace(/\d{4}$/, '') || 'prefix')} + ora început + ora sfârșit). Intervalele nu se pot suprapune.</p>
+    <div id="sf-list"></div>
+    <div class="grid2" style="margin-top:10px"><button class="btn sm" type="button" id="sf-add">+ Adaugă interval</button><button class="btn sm ghost" type="button" id="sf-std">Program oficial 09–19</button></div>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Salvează', value: 1, cls: 'pri' }]);
+  draw();
+  $('#sf-add').onclick = () => { const last = rows[rows.length - 1]; const st = last ? last[1] : '09:00'; const h = Math.min(23, Number(st.slice(0, 2)) + 2); rows.push([st, pad(h) + st.slice(2)]); draw(); };
+  $('#sf-std').onclick = () => { rows = OFICIAL.map(x => x.slice()); draw(); };
+  const r = await pr; if (!r.value) return;
+  try { const d = await api('setStoreShifts', { store_id: CUR_STORE, shifts: rows.map(x => x[0] + '-' + x[1]) }); toast('Intervale salvate: ' + d.shifts.map(x => x.label).join(', '), 'ok', 5000); goStore(CUR_STORE); }
+  catch (e) { handleErr(e); }
 }
 async function issuePVFlow(kind) {
   const dy = STORE.day, un = dy.uncovered;
@@ -1580,7 +1605,7 @@ function wirePicker(type, selected, onlyActive) {
 async function assignFlow(preDate, preShift, after) {
   try { await loadVols(); } catch (e) { return handleErr(e); }
   const days = (BOOT && BOOT.campaign_days) || [];
-  const shifts = (BOOT && BOOT.shifts) || [];
+  const shifts = (STORE && STORE.shifts) || (BOOT && BOOT.shifts) || [];
   const d0 = preDate !== undefined ? preDate : STORE.date;
   const pr = modal('Arondează voluntar la ' + STORE.store.name, `${pickerHtml('radio')}
     <div class="row"><div><label>Ziua</label><select id="as-d">${Array.from(new Set([d0].concat(days))).filter(Boolean).map(x => `<option value="${esc(x)}" ${x === d0 ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="" ${d0 === '' ? 'selected' : ''}>Toate zilele</option></select></div>
@@ -1605,11 +1630,11 @@ async function managersFlow() {
 }
 function prepOpenForm() {
   $('#op-date').value = (BOOT && BOOT.today) || new Date().toISOString().slice(0, 10);
-  const shifts = (BOOT && BOOT.shifts) || [];
+  const shifts = (STORE && STORE.shifts) || (BOOT && BOOT.shifts) || [];
   const now = new Date(Date.now() + clockOffset), nowMin = now.getHours() * 60 + now.getMinutes();
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   let pre = shifts.findIndex(s => nowMin >= toMin(s.start) - 30 && nowMin < toMin(s.end));
-  $('#op-shift').innerHTML = shifts.map((s, i) => `<option value="${esc(s.label)}" ${i === pre ? 'selected' : ''}>${esc(s.label)}</option>`).join('') + '<option value="__custom">Alt interval…</option>';
+  $('#op-shift').innerHTML = shifts.map((s, i) => `<option value="${esc(s.label)}" ${i === pre ? 'selected' : ''}>${esc(s.label.replace('-', '–'))}${s.code ? ' · cod ' + esc(s.code) : ''}</option>`).join('') + '<option value="__custom">Alt interval…</option>';
   $('#op-shift').onchange = () => $('#op-custom').classList.toggle('hidden', $('#op-shift').value !== '__custom');
 }
 async function openSessionFlow(force) {
