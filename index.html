@@ -86,6 +86,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .live-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .live-grid div{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 8px;text-align:center}
 .live-grid b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.live-grid span{font-size:11.5px;opacity:.85;line-height:1.2;display:block}
+.vh-hi{font-size:22px;margin-top:10px}
+.vh-bar{height:8px;background:rgba(255,255,255,.2);border-radius:8px;margin-top:12px;overflow:hidden}.vh-bar i{display:block;height:100%;width:0;background:#7ee2a8;border-radius:8px;transition:width 1s linear}
+.vh-thanks{border:2px solid #f2c98f;background:#fff8ec}.vh-thanks h2{margin-top:0;color:#7a3e00}
+.vh-op{border:2px solid var(--pri)}
+.tm-op{font-size:12px;font-weight:800;color:var(--pri)}
 .encourage{background:#fff4e3;border:2px solid #f2c98f;color:#7a3e00;border-radius:14px;padding:12px 14px;font-weight:700;font-size:17px;line-height:1.35;margin:10px 0}
 .impact{background:#fff;border:2px solid var(--pri);text-align:center}.impact .n{font-size:40px;font-weight:900;color:var(--pri)}
 .feed li{padding:8px 0}.feed .kg{font-weight:800;font-variant-numeric:tabular-nums}
@@ -215,17 +220,41 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
   <section class="scr" id="scr-join">
     <h1>Intră în tură</h1>
     <div class="card">
-      <label for="join-code">Codul turei (6 caractere)</label>
-      <input id="join-code" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="ex. K7P2QX" style="text-transform:uppercase;font-size:26px;letter-spacing:.15em;text-align:center">
+      <label for="join-code">Codul turei tale</label>
+      <input id="join-code" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ex. 11ICIL0911" style="text-transform:uppercase;font-size:26px;letter-spacing:.12em;text-align:center">
+      <p class="muted" style="margin:6px 0 0">Ziua + magazinul + ora de început și de sfârșit a turei: <b>11ICIL0911</b> = 11 decembrie, Kaufland ICIL, 09–11; <b>13BRICK1517</b> = 13 decembrie, Kaufland Brick, 15–17.</p>
       <button class="btn pri big" id="btn-join" onclick="doJoin()">Continuă</button>
     </div>
     <div class="card hidden" id="join-team">
       <h2 id="join-store"></h2>
       <p class="muted">Alege-ți numele din echipa turei:</p>
       <div id="join-list"></div>
-      <p class="muted">Nu te găsești? Cere coordonatorului să te adauge ca înlocuitor, apoi apasă din nou „Continuă”.</p>
+      <p class="muted">Nu te găsești? Cere coordonatorului să te adauge în tură, apoi apasă din nou „Continuă”.</p>
     </div>
     <button class="btn ghost big" onclick="goHome()">Înapoi</button>
+  </section>
+
+  <!-- ===================== PAGINA VOLUNTARULUI ===================== -->
+  <section class="scr" id="scr-volhome">
+    <div class="live-hero vh">
+      <div class="live-top"><span class="live-dot" id="vh-dot"></span><span id="vh-store">—</span><span class="upd" id="vh-code"></span></div>
+      <div class="vh-hi">Bună, <b id="vh-name">—</b>!</div>
+      <div class="live-label" id="vh-timer-label">din tura ta mai sunt</div>
+      <div class="live-big" id="vh-timer">--:--:--</div>
+      <div class="vh-bar"><i id="vh-bar"></i></div>
+      <div class="live-sub" id="vh-shift"></div>
+    </div>
+    <div class="card hidden vh-thanks" id="vh-thanks"></div>
+    <div class="card hidden vh-op" id="vh-op">
+      <h2 style="margin-top:0">🧮 Tu introduci produsele în această tură</h2>
+      <button class="btn pri big" onclick="openCalculator()">Deschide calculatorul de produse</button>
+      <button class="btn ghost big" onclick="delegateFlow()">↪ Cedează dreptul unui coechipier</button>
+      <p class="muted" style="margin-bottom:0">Pleci la promovare în magazin? Cedează dreptul unui coechipier și <b>anunță coordonatorul</b>.</p>
+    </div>
+    <div class="card"><h2 style="margin-top:0">Echipa ta <small class="muted" id="vh-team-n"></small></h2><ul class="list" id="vh-team"></ul></div>
+    <div class="card"><h3 style="margin-top:0">Azi la magazinul tău</h3><div class="tot"><div>Alimente strânse</div><div class="v" id="vh-kg">—</div><div>Sacoșe donate</div><div class="v" id="vh-bags">—</div></div></div>
+    <div class="row"><button class="btn ghost" onclick="goHome()">🏠 Colecta live</button><button class="btn ghost" onclick="showHelp()">❓ Cum lucrăm</button></div>
+    <button class="btn ghost big" onclick="logout()">Ieși (altă tură / alt cod)</button>
   </section>
 
   <!-- ===================== ENTRY (introducere donații) ===================== -->
@@ -313,7 +342,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
         <li><b>Nu sortați pe categorii în cutia mare</b> — aplicația a făcut deja împărțirea pe categorii.</li>
         <li><b>Cutia mare se poate goli oricând</b> (ridicare de către echipa de transport) fără nicio numărătoare — <b>dar lăsați-o mereu cam ¼ plină</b>: o cutie cu produse îi inspiră pe ceilalți clienți să doneze.</li>
         <li><b>Vin mai mulți donatori deodată?</b> Sacoșele așteaptă în coș; nu amestecați produsele netrecute în aplicație cu cele din cutia mare.</li>
-        <li><b>La finalul turei</b> puteți rămâne: aplicația vă oferă „Continui în tura următoare”.</li>
+        <li><b>Doar voluntarul desemnat (🧮 operator)</b> introduce produsele. Dacă pleci la promovare, cedează dreptul unui coechipier din aplicație și anunță coordonatorul.</li>
       </ol>
     </div>
     <button class="btn pri big" onclick="closeHelp()">Am înțeles</button>
@@ -564,6 +593,7 @@ async function flushQueue() {
         Q.shift(); FAILED.unshift(Object.assign({}, it, { error: e.message, code: e.code })); saveQ();
         toast('NESALVAT: ' + e.message, 'err', 8000);
         if (e.code === 'SESSION_FROZEN' || e.code === 'SESSION_OVERTIME') refreshSummary();
+        if (e.code === 'NOT_OPERATOR' && S.lvl === 'VOL') { loadVolHome(); }
         if (e.code && /^AUTH/.test(e.code)) break;
       }
     }
@@ -585,14 +615,14 @@ async function init() {
     BOOT_STALE = (e.code ? e.code + ': ' : '') + e.message;
     if (!BOOT) toast('Nu pot încărca configurarea: ' + e.message, 'err'); else applyBoot();
   }
-  if (S.token && S.lvl === 'VOL') goEntry();
+  if (S.token && S.lvl === 'VOL') goVolHome();
   else if (S.token && S.entrySid) goEntry();
   else if (S.token) goStores();
   else goHome();
   flushQueue();
 }
 // Versiunea minimă de backend cerută de această pagină (conversie L→kg, categorii tipizat PV)
-const MIN_API_VERSION = '1.6.0';
+const MIN_API_VERSION = '1.7.1';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
 let API_OK = true, BOOT_STALE = '';
 // Completează câmpurile lipsă (backend vechi / configurare veche în memoria telefonului), ca UI-ul să nu cadă
@@ -637,7 +667,7 @@ function goHome() {
 function renderHomeActions() {
   const logged = !!S.token;
   $('#home-actions').innerHTML = logged
-    ? `<button class="btn pri big" onclick="${S.lvl === 'VOL' || S.entrySid ? 'goEntry()' : 'goStores()'}">▶ ${S.lvl === 'VOL' ? 'Înapoi la tura mea' : 'Înapoi la panoul meu'}</button>`
+    ? `<button class="btn pri big" onclick="${S.lvl === 'VOL' ? 'goVolHome()' : S.entrySid ? 'goEntry()' : 'goStores()'}">▶ ${S.lvl === 'VOL' ? 'Pagina mea (tura mea)' : 'Înapoi la panoul meu'}</button>`
     : `<button class="btn pri big" onclick="goJoin()">Sunt voluntar / elev — intru în tură</button>
        <button class="btn ghost big" onclick="show('scr-staff-login')">Sunt coordonator / admin</button>`;
 }
@@ -666,8 +696,8 @@ function renderPublic() {
     : '<li class="muted">Primele sacoșe apar aici imediat ce sunt înregistrate.</li>';
   $('#lv-recent-card').classList.toggle('hidden', !d.recent.length && !live);
   const im = d.impact;
-  $('#lv-impact').classList.toggle('hidden', im.distributed == null && !im.note);
-  $('#lv-impact').innerHTML = `${im.distributed != null ? `<div class="n">${NF.format(im.distributed)}</div><div><b>${im.distributed === 1 ? 'sacoșă distribuită' : (im.distributed % 100 >= 20 || (im.distributed > 0 && im.distributed % 100 === 0) ? 'de ' : '') + 'sacoșe distribuite'} familiilor</b></div>` : ''}${im.note ? `<p style="margin:8px 0 0">${esc(im.note)}</p>` : ''}${im.updated ? `<p class="muted" style="margin:6px 0 0">actualizat ${esc(im.updated.slice(8, 10) + '.' + im.updated.slice(5, 7) + ' ' + im.updated.slice(11, 16))}</p>` : ''}`;
+  $('#lv-impact').classList.toggle('hidden', im.distributed == null && im.beneficiaries == null && !im.note);
+  $('#lv-impact').innerHTML = `${im.beneficiaries != null ? `<div class="n">${NF.format(im.beneficiaries)}</div><div><b>beneficiari se bucură de alimentele donate</b></div>` : ''}${im.distributed != null ? `<div class="n">${NF.format(im.distributed)}</div><div><b>${im.distributed === 1 ? 'sacoșă distribuită' : (im.distributed % 100 >= 20 || (im.distributed > 0 && im.distributed % 100 === 0) ? 'de ' : '') + 'sacoșe distribuite'} familiilor</b></div>` : ''}${im.note ? `<p style="margin:8px 0 0">${esc(im.note)}</p>` : ''}${im.updated ? `<p class="muted" style="margin:6px 0 0">actualizat ${esc(im.updated.slice(8, 10) + '.' + im.updated.slice(5, 7) + ' ' + im.updated.slice(11, 16))}</p>` : ''}`;
   // ---- plan secundar: istoric
   const hs = d.hours.filter(h => (h.h >= 7 && h.h <= 22) || h.kg > 0), mx = Math.max(1, ...hs.map(h => h.kg));
   $('#lv-hours').innerHTML = hs.map(h => `<div class="b ${h.h === L.hour ? 'now' : ''}" title="${pad(h.h)}:00 · ${kgFmt(h.kg)} · ${h.bags} sacoșe"><i style="height:${Math.round(h.kg / mx * 100)}%"></i><span>${h.h}</span></div>`).join('');
@@ -710,6 +740,7 @@ async function shareResults() {
   const d = PUB; if (!d) return toast('Încă nu am datele colectei.', 'warn');
   const im = d.impact;
   const text = `🧡 ${d.campaign_name}: am strâns ${kgFmt(d.total.kg)} de alimente din ${rp(d.total.bags, 'sacoșă donată', 'sacoșe donate')}, cu ${rp(d.total.volunteers, 'voluntar', 'voluntari')} în ${rp(d.total.stores, 'magazin', 'magazine')}.`
+    + (im.beneficiaries != null ? ` ${rp(im.beneficiaries, 'beneficiar se bucură', 'beneficiari se bucură')} de alimentele donate.` : '')
     + (im.distributed != null ? ` Am distribuit deja ${rp(im.distributed, 'sacoșă', 'sacoșe')} familiilor care au nevoie.` : '')
     + (im.note ? ' ' + im.note : '') + ' Mulțumim tuturor donatorilor și voluntarilor! — ' + d.org_name;
   const url = location.href.split('#')[0].split('?')[0];
@@ -722,9 +753,10 @@ async function impactFlow() {
   if (S.lvl !== 'NATIONAL') return toast('Impactul îl publică coordonatorul național al proiectului.', 'warn');
   const im = (PUB && PUB.impact) || {};
   const r = await modal('Publică impactul colectei', `<p class="muted" style="margin-top:0">Apare pe pagina publică „Acasă” și în textul distribuit.</p>
+    <label>Beneficiari (persoane / familii care primesc alimentele)</label><input id="im-b" inputmode="numeric" value="${im.beneficiaries != null ? im.beneficiaries : ''}" placeholder="ex. 240 (gol = nu afișa)">
     <label>Sacoșe / pachete distribuite familiilor</label><input id="im-n" inputmode="numeric" value="${im.distributed != null ? im.distributed : ''}" placeholder="ex. 350 (gol = nu afișa)">
     <label>Mesaj (opțional, max. 200 caractere)</label><textarea id="im-t" maxlength="200">${esc(im.note || '')}</textarea>`,
-    [{ label: 'Renunț', value: 0 }, { label: 'Publică', value: 1, cls: 'pri', collect: b => ({ distributed: b.querySelector('#im-n').value.trim(), note: b.querySelector('#im-t').value.trim() }) }]);
+    [{ label: 'Renunț', value: 0 }, { label: 'Publică', value: 1, cls: 'pri', collect: b => ({ beneficiaries: b.querySelector('#im-b').value.trim(), distributed: b.querySelector('#im-n').value.trim(), note: b.querySelector('#im-t').value.trim() }) }]);
   if (!r.value) return;
   try { await api('setImpact', r.data); toast('Impact publicat ✓', 'ok'); PUB = null; loadPublic(); } catch (e) { handleErr(e); }
 }
@@ -756,9 +788,9 @@ async function doJoin() {
   await busy($('#btn-join'), async () => {
     try {
       const d = await api('joinSession', { code });
-      $('#join-store').textContent = d.store.name + ' · ' + d.session.shift_label;
+      $('#join-store').textContent = d.store.name + ' · ' + dayLabel(d.shift.date) + ' · ' + d.shift.label.replace('-', '–');
       $('#join-list').innerHTML = d.team.length ? d.team.map(t =>
-        `<button class="btn team-btn" data-v="${esc(t.volunteer_id)}">${esc(t.display_name)} <small class="muted">${esc(ROLE_RO[t.shift_role] || '')}</small></button>`).join('')
+        `<button class="btn team-btn" data-v="${esc(t.volunteer_id)}">${esc(t.display_name)} <small class="muted">${esc(ROLE_RO[t.role] || '')}${t.is_operator ? ' · 🧮 operator' : ''}${t.present ? ' · ✓ intrat' : ''}</small></button>`).join('')
         : '<p class="banner warn">Echipa acestei ture nu are încă membri. Cere coordonatorului să te adauge.</p>';
       $('#join-list').querySelectorAll('button').forEach(b => b.onclick = () => pickName(b.dataset.v, b));
       $('#join-team').classList.remove('hidden');
@@ -769,12 +801,83 @@ async function pickName(vid, btn) {
   await busy(btn, async () => {
     try {
       const d = await api('volunteerLogin', { code: JOIN_CODE, volunteer_id: vid });
-      S = { token: d.token, lvl: 'VOL', me: d.me, sid: d.session.session_id, store: d.store };
-      saveS(); toast('Bun venit, ' + d.me.display_name + '!', 'ok'); goEntry();
+      S = { token: d.token, lvl: 'VOL', me: d.me, sid: d.session.session_id, store: d.store, shift: d.shift };
+      saveS(); toast('Bun venit, ' + d.me.display_name + '!', 'ok'); goVolHome();
     } catch (e) { handleErr(e); }
   });
 }
 const curSid = () => S.lvl === 'VOL' ? S.sid : S.entrySid;
+
+/* ---------------- PAGINA PERSONALĂ A VOLUNTARULUI ---------------- */
+let VH = null, VH_AT = 0;
+async function goVolHome() {
+  if (!S.token || S.lvl !== 'VOL') return goHome();
+  if (!S.shift) { toast('Intră din nou cu codul turei tale.', 'warn'); return logout(true); } // acces din versiunea veche
+  show('scr-volhome'); if (VH) renderVolHome();
+  await loadVolHome();
+}
+async function loadVolHome() {
+  try {
+    const d = await api('volunteerHome');
+    VH = d; VH_AT = Date.now(); clockOffset = d.shift.server_ms - Date.now();
+    S.sid = d.session.session_id; S.shift = d.shift; S.me = Object.assign(S.me || {}, d.me); saveS();
+    if ($('#scr-volhome').classList.contains('on')) renderVolHome();
+  } catch (e) { if (!e.net) handleErr(e); }
+}
+const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); };
+function renderVolHome() {
+  const d = VH; if (!d) return;
+  $('#vh-name').textContent = d.me.display_name;
+  $('#vh-store').textContent = d.store.name;
+  $('#vh-code').textContent = d.shift.code;
+  $('#vh-shift').textContent = `${dayLabel(d.shift.date)} · tura ${d.shift.label.replace('-', '–')}`;
+  $('#vh-team-n').textContent = '· ' + d.team.length + ' pers.';
+  $('#vh-team').innerHTML = d.team.map(t => `<li><div class="main"><b>${esc(t.display_name)}</b>${t.volunteer_id === d.me.volunteer_id ? ' <span class="vtag">tu</span>' : ''}
+    <div class="sub">${esc(ROLE_RO[t.role] || t.role)}${t.shift_role === 'COORD_TURA' ? ' · coordonator tură' : ''}${t.present ? ' · ✓ a intrat' : ''}</div></div>${t.is_operator ? '<span class="tm-op">🧮 operator</span>' : ''}</li>`).join('');
+  $('#vh-kg').textContent = kgFmt(d.store_today.kg); $('#vh-bags').textContent = d.store_today.bags;
+  $('#vh-op').classList.toggle('hidden', !(d.is_operator && d.session.status !== 'FROZEN'));
+  const ended = Date.now() + clockOffset >= d.shift.end_ms;
+  const lastDay = d.campaign.last_day, ld = lastDay ? `${DOW[new Date(lastDay + 'T12:00:00').getDay()]} ${lastDay.slice(8, 10)}.${lastDay.slice(5, 7)}.${lastDay.slice(0, 4)}` : 'finalul campaniei';
+  const ben = d.impact.beneficiaries;
+  $('#vh-thanks').classList.toggle('hidden', !ended);
+  $('#vh-thanks').innerHTML = `<h2>Mulțumim, ${esc(d.me.display_name)}! 🧡</h2>
+    <p>Tura ta s-a încheiat. Ai contribuit la <b>${esc(d.campaign.name)}</b> din magazinul <b>${esc(d.store.name)}</b> — meritul tău e în fiecare kilogram strâns aici.</p>
+    <p>Poți urmări pe pagina <a href="#" onclick="goHome();return false">Colecta live</a> cantitatea de alimente strânsă până la finalul campaniei — <b>${esc(ld)}</b>, iar în zilele de după campanie vei vedea aici câți beneficiari se vor bucura de alimentele donate.</p>
+    ${ben != null ? `<div class="impact" style="border:0;padding:4px 0"><div class="n">${NF.format(ben)}</div><div><b>beneficiari se bucură de alimentele donate</b></div></div>` : ''}`;
+  tickVolHome();
+}
+function tickVolHome() {
+  if (!VH || !$('#scr-volhome').classList.contains('on')) return;
+  const now = Date.now() + clockOffset, sh = VH.shift;
+  let label, ms, pct;
+  if (now < sh.start_ms) { label = 'tura ta începe în'; ms = sh.start_ms - now; pct = 0; }
+  else if (now < sh.end_ms) { label = 'din tura ta mai sunt'; ms = sh.end_ms - now; pct = (now - sh.start_ms) / (sh.end_ms - sh.start_ms) * 100; }
+  else { label = 'tura ta s-a încheiat'; ms = 0; pct = 100; if ($('#vh-thanks').classList.contains('hidden')) renderVolHome(); }
+  $('#vh-timer-label').textContent = label; $('#vh-timer').textContent = hms(ms);
+  $('#vh-bar').style.width = Math.min(100, Math.max(0, pct)) + '%';
+  $('#vh-dot').classList.toggle('off', now >= sh.end_ms || now < sh.start_ms);
+}
+setInterval(tickVolHome, 1000);
+setInterval(() => { if ($('#scr-volhome').classList.contains('on') && navigator.onLine) loadVolHome(); }, 30000);
+function openCalculator() {
+  if (!VH || !VH.is_operator) return toast('Nu ești desemnat(ă) să introduci produse în această tură.', 'warn');
+  goEntry();
+}
+async function delegateFlow() {
+  const d = VH; if (!d) return;
+  if (BAG && BAG.sid === curSid() && BAG.lines.length) return toast('Salvează sau golește întâi sacoșa din calculator.', 'warn');
+  if (Q.some(q => q.session_id === curSid())) { flushQueue(); return toast('Așteaptă trimiterea sacoșelor din coadă, apoi cedează.', 'warn'); }
+  const mates = d.team.filter(t => t.volunteer_id !== d.me.volunteer_id && t.shift_role !== 'COORD_TURA');
+  if (!mates.length) return toast('Nu ai coechipieri în această tură.', 'warn');
+  const r = await modal('Cedezi dreptul de introducere', `<p class="muted" style="margin-top:0">Coechipierul ales va putea deschide calculatorul; tu nu vei mai putea introduce produse.</p>
+    <div class="pick">${mates.map(t => `<label><input type="radio" name="dg" value="${esc(t.volunteer_id)}"><span><b>${esc(t.display_name)}</b><br><small class="muted">${esc(ROLE_RO[t.role] || '')}${t.present ? ' · ✓ a intrat în aplicație' : ' · încă nu a intrat în aplicație'}</small></span></label>`).join('')}</div>
+    <div class="banner warn">După ce cedezi, <b>anunță coordonatorul</b> (ex. telefonic).</div>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Cedează', value: 1, cls: 'warn', collect: b => { const x = b.querySelector('input[name=dg]:checked'); return x ? x.value : ''; } }]);
+  if (!r.value) return;
+  if (!r.data) return toast('Alege un coechipier.', 'warn');
+  try { const x = await api('delegateOperator', { to_volunteer_id: r.data }); toast('Ai cedat dreptul către ' + x.display_name + '. Anunță coordonatorul!', 'ok', 6000); loadVolHome(); }
+  catch (e) { handleErr(e); }
+}
 
 /* ================================================== FORMULAR DONAȚIE === */
 function bindForm() {
@@ -1164,7 +1267,7 @@ async function continueNext() {
 }
 async function goEntry() {
   if (!BOOT) { toast('Configurarea nu e încărcată. Verifică conexiunea.', 'err'); }
-  $('#btn-entry-back').textContent = S.lvl === 'VOL' ? 'Ieși din tură' : '← Înapoi la magazin';
+  $('#btn-entry-back').textContent = S.lvl === 'VOL' ? '← Pagina mea' : '← Înapoi la magazin';
   show('scr-entry'); renderCats(); renderBag(); renderSummary(); loadMyPresets();
   if (S.lvl === 'VOL' && LS.get('bpa_help_day', '') !== new Date().toISOString().slice(0, 10)) showHelp();
   await refreshSummary();
@@ -1199,10 +1302,8 @@ function renderSummary() {
     renderTime();
     let ban = '';
     if (s.status === 'FROZEN') {
-      const nx = SUMMARY.next_session;
-      ban = `<div class="banner warn">Tura ${esc(s.shift_label)} a fost închisă de coordonator. Mulțumim!`
-        + (S.lvl === 'VOL' ? (nx ? `<br><button class="btn pri big" onclick="continueNext()">▶ Rămân — continui în tura ${esc(nx.shift_label)}</button><button class="btn ghost" style="margin-top:8px;width:100%" onclick="logout()">Am terminat pentru azi</button>`
-          : `<br><span style="font-weight:400">Vrei să rămâi? Imediat ce coordonatorul deschide tura următoare apare aici butonul „Continui” (verificare automată).</span><br><button class="btn ghost" style="margin-top:8px;width:100%" onclick="logout()">Am terminat pentru azi</button>`) : '') + '</div>';
+      ban = `<div class="banner warn">Tura ${esc(s.shift_label)} s-a încheiat. Mulțumim! Sacoșele rămase le introduce operatorul turei următoare sau coordonatorul.`
+        + (S.lvl === 'VOL' ? `<br><button class="btn pri" style="margin-top:8px;width:100%" onclick="goVolHome()">← Pagina mea</button>` : '') + '</div>';
     }
     else if (s.status === 'REOPENED_AUDIT') ban = `<div class="banner warn">Sesiune redeschisă pentru audit — modificări doar de către administrator.</div>`;
     $('#ses-banner').innerHTML = ban;
@@ -1216,7 +1317,7 @@ function renderSummary() {
     const a = agg.cats[c.id]; if (a && a.on_pv) tt.kg += a.total_kg;
     return `<div>${esc(c.name)} <span class="muted">(${a ? a.entries : 0})</span></div><div class="v">${fmtCat(a, c)}${pendBy[c.id] ? `<br><small class="muted">+${pendBy[c.id]} în coadă</small>` : ''}</div>`;
   }).join('') + `<div><b>TOTAL GENERAL (PV)</b></div><div class="v"><b>${nf3(tt.kg)} kg</b></div>`;
-  $('#sum-count').textContent = (agg.bags ? `${agg.bags} sacoșe · ` : '') + `${agg.active} linii salvate` + (agg.voided ? ` · ${agg.voided} anulate` : '') + (pend.length ? ` · ${pend.length} în așteptare` : '');
+  $('#sum-count').textContent = (agg.bags ? rp(agg.bags, 'sacoșă', 'sacoșe') + ' · ' : '') + rp(agg.active, 'linie salvată', 'linii salvate') + (agg.voided ? ` · ${agg.voided} anulate` : '') + (pend.length ? ` · ${pend.length} în așteptare` : '');
   const pendHtml = pend.slice().reverse().map(q => q.entries ? `<li><div class="main"><b>${esc(q.label)}</b><div class="sub">${q.view.lines.map(l => esc(l.label) + ' ×' + l.count).join(', ')}</div></div><span class="pill PENDING">în coadă</span></li>` : `<li><div class="main">${esc(q.view.category_name)} · ${esc(q.view.pack_name)}<div class="sub">${q.view.count} buc · ${esc(fmtQty(q.view.total_base, q.view.measure))}${q.view.measure === 'VOLUME' ? ' ≈ ' + nf3(q.view.total_kg) + ' kg' : ''}</div></div><span class="pill PENDING">în coadă</span></li>`).join('');
   const recHtml = (agg.recent || []).map(e => `<li><div class="main">${esc(e.category_name)} · ${esc(e.pack_name)}<div class="sub">${esc(e.time)} · ${e.count}${e.units_per_pack > 1 ? '×' + e.units_per_pack : ''} × ${esc(fmtUnit(e.unit_qty, e.measure))} = <b>${esc(fmtQty(e.total_base, e.measure))}${e.measure === 'VOLUME' ? ' ≈ ' + nf3(e.total_kg) + ' kg' : ''}</b> · ${esc(e.added_by_name)}</div></div>${e.status === 'VOIDED' ? pill('VOIDED') : ''}</li>`).join('');
   $('#sum-recent').innerHTML = pendHtml + recHtml || '<li class="muted">Nicio intrare încă.</li>';
@@ -1236,7 +1337,7 @@ async function dropFailed(i) {
   if (r.value) { FAILED.splice(i, 1); saveQ(); renderSummary(); }
 }
 function entryBack() {
-  if (S.lvl === 'VOL') return logout();
+  if (S.lvl === 'VOL') return goVolHome();
   S.entrySid = null; saveS(); goStore(CUR_STORE || S.entryStore);
 }
 async function logout(force) {
@@ -1314,7 +1415,7 @@ function renderStore() {
     </div>`;
   }).join('');
   const hasOpen = d.active_sessions.some(s => s.status === 'OPEN');
-  $('#sp-open').classList.toggle('hidden', hasOpen || !d.can_manage);
+  $('#sp-open').classList.toggle('hidden', !d.can_manage);
   if (!hasOpen && d.can_manage) prepOpenForm();
   // ---- selector zi (zilele campaniei + ziua curentă)
   const days = Array.from(new Set([(BOOT && BOOT.today) || d.date, d.date].concat((BOOT && BOOT.campaign_days) || []))).sort();
@@ -1387,19 +1488,23 @@ function renderRoster() {
   $('#ro-title').textContent = R0.store.name;
   const inDay = R0.items.filter(i => !i.date || i.date === d);
   const persons = new Set(inDay.map(i => i.volunteer_id));
-  $('#ro-meta').textContent = `${dayLabel(d)} · ${persons.size} persoane · ${inDay.filter(i => i.conflict).length ? '⚠ suprapuneri cu alt magazin' : 'fără suprapuneri'}`;
+  $('#ro-meta').innerHTML = `${esc(dayLabel(d))} · ${persons.size} persoane · ${inDay.filter(i => i.conflict).length ? '⚠ suprapuneri cu alt magazin' : 'fără suprapuneri'}<br>Coordonatori: ${R0.store.managers.map(m => esc(m.display_name) + (m.principal ? ' <b>(principal)</b>' : ' (secundar)')).join(', ') || '—'}`;
   $('#ro-days').innerHTML = R0.days.map(x => { const n = new Set(R0.items.filter(i => !i.date || i.date === x).map(i => i.volunteer_id)).size;
     return `<button class="chip ${x === d ? 'sel' : ''}" onclick="RO_DAY='${esc(x)}';renderRoster()">${esc(dayLabel(x))} <small>(${n})</small></button>`; }).join('');
   const slot = (title, list, preShift) => {
     const sorted = list.slice().sort((a, b) => (RO_ORDER[a.shift_role] ?? 2) - (RO_ORDER[b.shift_role] ?? 2) || (ROLE_ORDER[a.role] ?? 2) - (ROLE_ORDER[b.role] ?? 2) || a.full_name.localeCompare(b.full_name, 'ro'));
     const nCoord = list.filter(i => i.shift_role === 'COORD_TURA' || i.shift_role === 'RESP_MAGAZIN').length;
-    return `<div class="card ro-shift"><h3><span>${esc(title)}</span><span class="cnt">${list.length} pers.${preShift !== null && !nCoord ? ' · <span style="color:var(--warn)">fără coordonator</span>' : ''}</span></h3>
+    const sh = R0.shifts.find(x => x.label === preShift), nOp = list.filter(i => i.is_operator).length, nIn = list.filter(i => i.present).length;
+    return `<div class="card ro-shift"><h3><span>${esc(title)}${sh ? ` <span class="vtag" style="font-size:13px">cod ${esc(d.slice(8, 10) + sh.code)}</span>` : ''}</span><span class="cnt">${list.length} pers. · ${nIn} intrați</span></h3>
+      ${preShift !== null ? `<div class="sub" style="margin-bottom:4px">${nOp ? '🧮 ' + nOp + ' operator' + (nOp > 1 ? 'i' : '') : '<span style="color:var(--warn)">🧮 niciun operator desemnat — nimeni nu poate introduce produse</span>'}</div>` : ''}
       ${sorted.map(i => `<div class="ro-p"><div class="main"><b ${R0.can_manage ? `style="cursor:pointer" onclick="editVolunteerById('${esc(i.volunteer_id)}')"` : ''}>${esc(i.full_name)}</b>
-        <span class="vtag">${esc(ROLE_RO[i.role] || i.role)}</span>${i.shift_role === 'COORD_TURA' ? '<span class="vtag">coord. tură' + (i.has_pin ? ' 🔑' : ' · fără PIN') + '</span>' : ''}${i.shift_role === 'BUDDY' ? '<span class="vtag">buddy</span>' : ''}${i.active ? '' : '<span class="vtag">inactiv</span>'}
+        <span class="vtag">${esc(ROLE_RO[i.role] || i.role)}</span>${i.shift_role === 'COORD_TURA' ? '<span class="vtag">coord. tură' + (i.has_pin ? ' 🔑' : ' · fără PIN') + '</span>' : ''}${i.shift_role === 'BUDDY' ? '<span class="vtag">buddy</span>' : ''}${i.is_operator ? '<span class="vtag" style="background:var(--pri-l);color:var(--pri-d)">🧮 operator</span>' : ''}${i.present ? '<span class="vtag">✓ intrat</span>' : ''}${i.active ? '' : '<span class="vtag">inactiv</span>'}
         <div class="sub">${esc(i.school || '')}${!i.date ? ' · toate zilele' : ''}</div>
+        ${i.is_operator && i.delegated_from ? `<div class="ro-warn">↪ a preluat calculatorul de la ${esc(i.delegated_from)}${i.changed_at ? ' la ' + esc(i.changed_at) : ''}</div>` : ''}
         ${i.conflict ? `<div class="ro-warn">⚠ programat(ă) în același interval la ${esc(i.conflict.store_name)} (${esc(i.conflict.shift)})</div>` : ''}
         ${/de verificat|de completat|de lămurit/.test(i.notes) ? `<div class="ro-warn">⚠ ${esc(i.notes)}</div>` : ''}</div>
         ${i.phone ? `<a class="tel" href="tel:${esc(i.phone.replace(/\s/g, ''))}">📞 ${esc(i.phone)}</a>` : '<span class="muted" style="font-size:12px">fără tel.</span>'}
+        ${R0.can_manage && ['VOLUNTAR', 'OPERATOR', 'BUDDY'].indexOf(i.shift_role) >= 0 && i.date && i.shift_start ? `<button class="qbtn" title="${i.is_operator ? 'Retrage dreptul de introducere' : 'Desemnează să introducă produsele'}" style="${i.is_operator ? 'background:var(--pri);color:#fff' : ''}" onclick="toggleOperator('${esc(i.assignment_id)}',${!i.is_operator})">🧮</button>` : ''}
         ${R0.can_manage ? `<button class="qbtn" style="color:var(--err)" onclick="removeAssignment('${esc(i.assignment_id)}','${esc(i.full_name)}',()=>goRoster(CUR_STORE))">✕</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:6px 0">Nimeni arondat încă.</p>'}
       ${R0.can_manage && preShift !== null ? `<button class="btn sm ghost" style="margin-top:8px" onclick="assignFlow('${esc(d)}','${esc(preShift)}',()=>goRoster(CUR_STORE))">+ Adaugă în ${esc(title)}</button>` : ''}</div>`;
   };
@@ -1408,6 +1513,11 @@ function renderRoster() {
     + (allDay.length ? slot('Toată ziua', allDay, null) : '')
     + `<button class="btn ghost big" onclick="exportRosterCsv()">⬇ Descarcă programul (CSV)</button>`;
 }
+async function toggleOperator(id, on) {
+  try { await api('setOperator', { assignment_id: id, on: on }); toast(on ? '🧮 Desemnat(ă) să introducă produsele.' : 'Drept de introducere retras.', 'ok'); goRoster(CUR_STORE); }
+  catch (e) { handleErr(e); }
+}
+setInterval(() => { if ($('#scr-roster').classList.contains('on') && navigator.onLine && CUR_STORE) api('storeRoster', { store_id: CUR_STORE }).then(d => { ROSTER = d; renderRoster(); }).catch(() => {}); }, 30000);
 function overlapsHHMM(a1, a2, b1, b2) { const m = t => { const [h, mi] = String(t).split(':').map(Number); return h * 60 + mi; }; return m(a1) < m(b2) && m(a2) > m(b1); }
 async function editVolunteerById(vid) {
   try { await loadVols(); } catch (e) { return handleErr(e); }
@@ -1429,6 +1539,7 @@ async function editStore(i) {
   const st = i === null ? { status: 'ACTIVE', chain: 'Kaufland', city: 'Constanța', county: 'Constanța' } : Object.assign({ store_id: window._stores[i].store_id, name: window._stores[i].name, chain: window._stores[i].chain, city: window._stores[i].city, county: window._stores[i].county, status: window._stores[i].status }, window._stores[i].details || {});
   const f = (id, label, val, attrs) => `<label>${label}</label><input id="${id}" value="${esc(val || '')}" ${attrs || ''}>`;
   const r = await modal(i === null ? 'Magazin nou' : st.name, `
+    ${f('st-pf', 'Prefix cod de tură (litere, ex. ICIL → ICIL0911)', st.code_prefix || window._stores?.[i]?.code_prefix, 'maxlength="8" style="text-transform:uppercase"')}
     <div class="row"><div>${f('st-c', 'Cod *', st.store_id, (i === null ? '' : 'disabled ') + 'maxlength="12" style="text-transform:uppercase" placeholder="ex. KBRICK"')}</div><div>${f('st-ch', 'Lanț', st.chain)}</div></div>
     ${f('st-n', 'Denumire *', st.name, 'placeholder="ex. Kaufland Brick Constanța"')}
     <div class="row"><div>${f('st-o', 'Oraș', st.city)}</div><div>${f('st-j', 'Județ *', st.county)}</div></div>
@@ -1441,7 +1552,7 @@ async function editStore(i) {
     [{ label: 'Renunț', value: 0 }, { label: 'Salvează', value: 1, cls: 'pri', collect: b => ({ is_new: i === null, store_id: b.querySelector('#st-c').value, chain: b.querySelector('#st-ch').value, name: b.querySelector('#st-n').value,
       city: b.querySelector('#st-o').value, county: b.querySelector('#st-j').value, address: b.querySelector('#st-a').value, legal_name: b.querySelector('#st-ln').value,
       legal_hq: b.querySelector('#st-hq').value, reg_com: b.querySelector('#st-rc').value, cui: b.querySelector('#st-cui').value, store_number: b.querySelector('#st-nr').value,
-      status: b.querySelector('#st-s').value, partner_org: b.querySelector('#st-po').value }) }]);
+      status: b.querySelector('#st-s').value, partner_org: b.querySelector('#st-po').value, code_prefix: b.querySelector('#st-pf').value }) }]);
   if (!r.value) return;
   try { const d = await api('saveStore', { store: r.data }); toast('Magazin salvat: ' + d.name + ' (' + d.store_id + ')', 'ok'); goStores(); } catch (e) { handleErr(e); }
 }
