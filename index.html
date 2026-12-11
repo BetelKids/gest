@@ -250,6 +250,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       <button class="btn pri big" onclick="openCalculator()">Deschide calculatorul de produse</button>
       <button class="btn ghost big" onclick="delegateFlow()">↪ Cedează dreptul unui coechipier</button>
       <p class="muted" style="margin-bottom:0">Pleci la promovare în magazin? Cedează dreptul unui coechipier și <b>anunță coordonatorul</b>.</p>
+      <div id="vh-handover" class="hidden"></div>
     </div>
     <div class="card"><h2 style="margin-top:0">Echipa ta <small class="muted" id="vh-team-n"></small></h2><ul class="list" id="vh-team"></ul></div>
     <div class="card"><h3 style="margin-top:0">Azi la magazinul tău</h3><div class="tot"><div>Alimente strânse</div><div class="v" id="vh-kg">—</div><div>Sacoșe donate</div><div class="v" id="vh-bags">—</div></div></div>
@@ -520,13 +521,41 @@ const cat = id => (BOOT && BOOT.categories || []).find(c => c.id === id);
 const pack = id => (BOOT && BOOT.packaging || []).find(p => p.id === id);
 const isAdmin = () => S.lvl === 'REGIONAL' || S.lvl === 'NATIONAL';
 
-function show(id) { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
+/* Butonul „Înapoi” al telefonului: fiecare ecran e o intrare în istoricul browserului.
+   Ecranele de trecere (autentificare, cod, instructaj) sunt înlocuite, nu păstrate, ca „Înapoi” să nu ducă în ele. */
+const NAV = { pop: null, popAt: 0, transient: ['scr-staff-login', 'scr-join', 'scr-help'],
+  auth: ['scr-volhome', 'scr-entry', 'scr-presets', 'scr-stores', 'scr-store', 'scr-roster', 'scr-entries', 'scr-pv', 'scr-vols', 'scr-import', 'scr-dash'] };
+const curScr = () => { const x = document.querySelector('.scr.on'); return x ? x.id : ''; };
+function navSet(id, replace) {
+  try { replace ? history.replaceState({ scr: id }, '') : history.pushState({ scr: id }, ''); } catch (e) { /* ex. sandbox iframe */ }
+}
+function show(id) {
+  const cur = curScr();
+  if (NAV.pop && Date.now() - NAV.popAt < 5000) { const p = NAV.pop; NAV.pop = null; if (p !== id) navSet(id, true); }
+  else if (cur !== id) { NAV.pop = null; navSet(id, !history.state || !history.state.scr || NAV.transient.indexOf(cur) >= 0); }
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0);
+}
+// la revenire, ecranele cu date se reîncarcă (datele pot fi schimbate între timp)
+const NAV_HOOK = { 'scr-home': () => goHome(), 'scr-volhome': () => goVolHome(), 'scr-entry': () => goEntry(), 'scr-stores': () => goStores(),
+  'scr-store': () => goStore(CUR_STORE), 'scr-roster': () => goRoster(CUR_STORE), 'scr-vols': () => goVolunteers(), 'scr-dash': () => goDashboard() };
+window.addEventListener('popstate', e => {
+  const st = e.state && e.state.scr;
+  if ($('#modal').classList.contains('on')) { // întâi se închide fereastra deschisă, ecranul rămâne
+    navSet(curScr(), false); if (MODAL_CANCEL) MODAL_CANCEL(); return;
+  }
+  if (!st) return;
+  NAV.pop = st; NAV.popAt = Date.now();
+  if (NAV.auth.indexOf(st) >= 0 && !S.token) return goHome(); // după ieșirea din cont
+  (NAV_HOOK[st] || (() => show(st)))();
+});
 function toast(msg, type, ms) {
   const d = document.createElement('div'); d.className = type || ''; d.textContent = msg;
   $('#toast').appendChild(d); setTimeout(() => d.remove(), ms || (type === 'err' ? 6000 : 2600));
 }
+let MODAL_CANCEL = null;
 function modal(title, bodyHtml, actions) {
   return new Promise(resolve => {
+    MODAL_CANCEL = () => { MODAL_CANCEL = null; $('#modal').classList.remove('on'); resolve({ value: 0, root: $('#modal-box'), data: null }); };
     const box = $('#modal-box');
     box.innerHTML = `<h2>${esc(title)}</h2><div>${bodyHtml}</div><div class="acts">${actions.map((a, i) => `<button class="btn ${a.cls || ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>`;
     $('#modal').classList.add('on');
@@ -534,7 +563,7 @@ function modal(title, bodyHtml, actions) {
       const a = actions[+b.dataset.i];
       if (a.validate && !a.validate(box)) return;
       const out = { value: a.value, root: box, data: a.collect ? a.collect(box) : null };
-      $('#modal').classList.remove('on'); resolve(out);
+      MODAL_CANCEL = null; $('#modal').classList.remove('on'); resolve(out);
     });
   });
 }
@@ -837,6 +866,7 @@ function renderVolHome() {
     <div class="sub">${esc(ROLE_RO[t.role] || t.role)}${t.shift_role === 'COORD_TURA' ? ' · coordonator tură' : ''}${t.present ? ' · ✓ a intrat' : ''}</div></div>${t.is_operator ? '<span class="tm-op">🧮 operator</span>' : ''}</li>`).join('');
   $('#vh-kg').textContent = kgFmt(d.store_today.kg); $('#vh-bags').textContent = d.store_today.bags;
   $('#vh-op').classList.toggle('hidden', !(d.is_operator && d.session.status !== 'FROZEN'));
+  renderHandover();
   const ended = Date.now() + clockOffset >= d.shift.end_ms;
   const lastDay = d.campaign.last_day, ld = lastDay ? `${DOW[new Date(lastDay + 'T12:00:00').getDay()]} ${lastDay.slice(8, 10)}.${lastDay.slice(5, 7)}.${lastDay.slice(0, 4)}` : 'finalul campaniei';
   const ben = d.impact.beneficiaries;
@@ -864,10 +894,36 @@ function openCalculator() {
   if (!VH || !VH.is_operator) return toast('Nu ești desemnat(ă) să introduci produse în această tură.', 'warn');
   goEntry();
 }
+// spre finalul turei: echipa turei următoare, ca operatorul să predea calculatorul cuiva care intră și să se poată retrage
+function renderHandover() {
+  const d = VH, box = $('#vh-handover'), nx = d && d.next_shift;
+  const open = nx && d.is_operator && (nx.handover_open || Date.now() + clockOffset >= nx.handover_from_ms);
+  box.classList.toggle('hidden', !open);
+  if (!open) return;
+  box.innerHTML = `<div class="banner warn" style="margin-top:12px"><b>Tura ta se încheie.</b> Predă calculatorul unui voluntar din tura următoare (${esc(nx.label.replace('-', '–'))}) și te poți retrage.</div>
+    ${nx.team.length ? `<ul class="list">${nx.team.map(t => `<li><div class="main"><b>${esc(t.display_name)}</b><div class="sub">${esc(ROLE_RO[t.role] || t.role)}${t.present ? ' · ✓ a intrat în aplicație' : ' · încă nu a intrat (cod ' + esc(nx.code) + ')'}</div></div>
+      ${t.is_operator ? '<span class="tm-op">🧮 operator</span>' : `<button class="btn sm pri fit" onclick="handoverFlow('${esc(t.volunteer_id)}')">Predă</button>`}</li>`).join('')}</ul>`
+    : '<p class="muted">Nu e nimeni arondat încă în tura următoare. Anunță coordonatorul.</p>'}`;
+}
+function handOffReady_() {
+  if (BAG && BAG.sid === curSid() && BAG.lines.length) { toast('Salvează sau golește întâi sacoșa din calculator.', 'warn'); return false; }
+  if (Q.some(q => q.session_id === curSid())) { flushQueue(); toast('Așteaptă trimiterea sacoșelor din coadă, apoi predă.', 'warn'); return false; }
+  return true;
+}
+async function handoverFlow(vid) {
+  const d = VH, nx = d && d.next_shift; if (!nx || !handOffReady_()) return;
+  const t = nx.team.find(x => x.volunteer_id === vid); if (!t) return;
+  const r = await modal('Predai calculatorul', `<p><b>${esc(t.display_name)}</b> (tura ${esc(nx.label.replace('-', '–'))}) va introduce produsele de acum; tu nu vei mai putea introduce.</p>
+    ${t.present ? '' : `<div class="banner warn">${esc(t.display_name)} nu a intrat încă în aplicație: să intre cu codul <b>${esc(nx.code)}</b> și numele său.</div>`}
+    <div class="banner warn">După predare, <b>anunță coordonatorul</b>.</div>`,
+    [{ label: 'Renunț', value: 0 }, { label: 'Predă', value: 1, cls: 'pri' }]);
+  if (!r.value) return;
+  try { const x = await api('delegateOperator', { to_volunteer_id: vid, next: true }); toast('Ai predat calculatorul către ' + x.display_name + '. Mulțumim! Anunță coordonatorul.', 'ok', 7000); loadVolHome(); }
+  catch (e) { handleErr(e); }
+}
 async function delegateFlow() {
   const d = VH; if (!d) return;
-  if (BAG && BAG.sid === curSid() && BAG.lines.length) return toast('Salvează sau golește întâi sacoșa din calculator.', 'warn');
-  if (Q.some(q => q.session_id === curSid())) { flushQueue(); return toast('Așteaptă trimiterea sacoșelor din coadă, apoi cedează.', 'warn'); }
+  if (!handOffReady_()) return;
   const mates = d.team.filter(t => t.volunteer_id !== d.me.volunteer_id && t.shift_role !== 'COORD_TURA');
   if (!mates.length) return toast('Nu ai coechipieri în această tură.', 'warn');
   const r = await modal('Cedezi dreptul de introducere', `<p class="muted" style="margin-top:0">Coechipierul ales va putea deschide calculatorul; tu nu vei mai putea introduce produse.</p>
@@ -1417,7 +1473,7 @@ function renderStore() {
   }).join('');
   const hasOpen = d.active_sessions.some(s => s.status === 'OPEN');
   $('#sp-open').classList.toggle('hidden', !d.can_manage);
-  if (!hasOpen && d.can_manage) prepOpenForm();
+  if (d.can_manage) prepOpenForm(); // și când e deja o tură deschisă: se pot deschide mai multe ture simultan
   // ---- selector zi (zilele campaniei + ziua curentă)
   const days = Array.from(new Set([(BOOT && BOOT.today) || d.date, d.date].concat((BOOT && BOOT.campaign_days) || []))).sort();
   $('#sp-date').innerHTML = days.map(x => `<option value="${esc(x)}" ${x === d.date ? 'selected' : ''}>${esc(x.slice(8, 10) + '.' + x.slice(5, 7))}</option>`).join('');
@@ -1629,12 +1685,16 @@ async function managersFlow() {
   catch (e) { handleErr(e); }
 }
 function prepOpenForm() {
-  $('#op-date').value = (BOOT && BOOT.today) || new Date().toISOString().slice(0, 10);
+  const keepDate = $('#op-date').value, keepShift = $('#op-shift').value; // reîmprospătarea panoului nu șterge alegerea
+  $('#op-date').value = keepDate || (BOOT && BOOT.today) || new Date().toISOString().slice(0, 10);
   const shifts = (STORE && STORE.shifts) || (BOOT && BOOT.shifts) || [];
   const now = new Date(Date.now() + clockOffset), nowMin = now.getHours() * 60 + now.getMinutes();
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   let pre = shifts.findIndex(s => nowMin >= toMin(s.start) - 30 && nowMin < toMin(s.end));
   $('#op-shift').innerHTML = shifts.map((s, i) => `<option value="${esc(s.label)}" ${i === pre ? 'selected' : ''}>${esc(s.label.replace('-', '–'))}${s.code ? ' · cod ' + esc(s.code) : ''}</option>`).join('') + '<option value="__custom">Alt interval…</option>';
+  if (keepShift && Array.from($('#op-shift').options).some(o => o.value === keepShift)) $('#op-shift').value = keepShift;
+  else if (pre < 0 && shifts.length) $('#op-shift').selectedIndex = 0;
+  $('#op-custom').classList.toggle('hidden', $('#op-shift').value !== '__custom');
   $('#op-shift').onchange = () => $('#op-custom').classList.toggle('hidden', $('#op-shift').value !== '__custom');
 }
 async function openSessionFlow(force) {
