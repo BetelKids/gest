@@ -83,6 +83,14 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .live-big{font-size:clamp(46px,15vw,72px);font-weight:900;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .live-big small{font-size:.42em;font-weight:800;margin-left:6px}
 .live-sub{font-size:16px;margin-top:6px;opacity:.95}
+.live-mirror{font-size:14px;margin-top:6px;background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;display:inline-block}
+.st-live h3{margin:0;font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink)}.st-live .st-state{margin-top:6px}.st-live .st-kg{font-size:30px;font-weight:800;color:var(--pri-d);font-variant-numeric:tabular-nums;line-height:1.1;margin-top:6px}
+.st-live .st-kg small{font-size:15px;font-weight:600;margin-left:4px}.st-on{font-size:12px;font-weight:700;color:var(--pri);background:var(--pri-l);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.st-off{font-size:12px;color:var(--muted);white-space:nowrap}.st-cmp{margin-top:8px;font-size:14px;background:var(--bg);border-radius:10px;padding:7px 10px}
+.dl{font-weight:700;white-space:nowrap}.dl.up{color:var(--ok)}.dl.dn{color:var(--warn)}.dl.eq{color:var(--muted)}
+.st-sh{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.st-sh th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 2px;border-bottom:1px solid var(--line)}.st-sh th:first-child,.st-sh td:first-child{text-align:left}
+.st-sh td{text-align:right;padding:5px 2px;border-bottom:1px solid var(--line)}.st-sh tr.now td{font-weight:700;background:var(--pri-l)}
 .live-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .live-grid div{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 8px;text-align:center}
 .live-grid b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.live-grid span{font-size:11.5px;opacity:.85;line-height:1.2;display:block}
@@ -195,12 +203,14 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
       <div class="live-label">Astăzi am strâns</div>
       <div class="live-big" id="lv-today">—</div>
       <div class="live-sub" id="lv-today-sub">&nbsp;</div>
+      <div class="live-mirror hidden" id="lv-mirror"></div>
       <div class="live-grid">
         <div><b id="lv-60">—</b><span>kg în ultima oră</span></div>
         <div><b id="lv-vol">—</b><span>voluntari activi acum</span></div>
         <div><b id="lv-stores">—</b><span>magazine active</span></div>
       </div>
     </div>
+    <div id="lv-perstore"></div>
     <div class="encourage" id="lv-msg">Fiecare sacoșă contează. Mulțumim!</div>
     <div class="card" id="lv-recent-card"><h3 style="margin-top:0">Chiar acum</h3><ul class="list feed" id="lv-recent"></ul></div>
     <div class="card impact hidden" id="lv-impact"></div>
@@ -722,6 +732,7 @@ function renderPublic() {
   $('#lv-stores').nextElementSibling.textContent = L.active_stores === 1 ? 'magazin activ' : 'magazine active';
   $('#lv-vol').nextElementSibling.textContent = L.volunteers_now === 1 ? 'voluntar activ acum' : 'voluntari activi acum';
   $('#lv-msg').textContent = encourage(d);
+  renderPerStore(d);
   $('#lv-recent').innerHTML = d.recent.length ? d.recent.map(r => `<li><div class="main">🛍️ Sacoșă la <b>${esc(r.city || r.store)}</b><div class="sub">${esc(r.store)} · ${r.minutes_ago < 1 ? 'chiar acum' : r.minutes_ago < 60 ? 'acum ' + r.minutes_ago + ' min' : 'acum ' + Math.floor(r.minutes_ago / 60) + ' h'}</div></div><span class="kg">${esc(kgFmt(r.kg))}</span></li>`).join('')
     : '<li class="muted">Primele sacoșe apar aici imediat ce sunt înregistrate.</li>';
   $('#lv-recent-card').classList.toggle('hidden', !d.recent.length && !live);
@@ -740,6 +751,36 @@ function renderPublic() {
   $('#lv-counties-card').classList.toggle('hidden', d.counties.length < 2);
   $('#lv-counties').innerHTML = d.counties.map(c => `<div class="hbar" style="grid-template-columns:38% 1fr auto"><span>${esc(c.county)}</span><i style="width:${Math.max(1, Math.round(c.kg / Math.max(1, d.counties[0].kg) * 100))}%"></i><span>${esc(kgFmt(c.kg))}</span></div>`).join('');
   tickUpdated();
+}
+// variația față de ziua „oglindă” (ziua precedentă a campaniei, aceeași tură / aceeași oră)
+function deltaHtml(cur, prev) {
+  if (prev == null) return '';
+  if (!prev && !cur) return '<span class="dl eq">=</span>';
+  if (!prev) return '<span class="dl up">▲ nou</span>';
+  const p = Math.round((cur - prev) / prev * 100);
+  return p === 0 ? '<span class="dl eq">= 0%</span>' : `<span class="dl ${p > 0 ? 'up' : 'dn'}">${p > 0 ? '▲ +' : '▼ −'}${Math.abs(p)}%</span>`;
+}
+const dmy = x => x.slice(8, 10) + '.' + x.slice(5, 7);
+// statistici separate pe fiecare magazin, sub totalul zilei
+function renderPerStore(d) {
+  const L = d.live, M = L.mirror;
+  $('#lv-mirror').classList.toggle('hidden', !M);
+  if (M) $('#lv-mirror').innerHTML = `Ieri (${esc(dmy(M.date))}) până la ${esc(M.until)}: <b>${esc(kgFmt(M.kg_to_now))}</b> ${deltaHtml(L.today_kg, M.kg_to_now).replace('class="dl', 'style="color:#fff" class="dl')}`;
+  const list = d.stores || [];
+  $('#lv-perstore').innerHTML = list.length < 1 ? '' : list.map(st => {
+    const m = st.mirror, live = st.open_shifts.length > 0;
+    const rows = st.shifts.filter(x => x.kg || x.prev_kg || x.open || !m);
+    return `<div class="card st-live">
+      <h3>🏬 ${esc(st.name)}</h3>
+      <div class="st-state">${live ? `<span class="st-on">● acum: tura ${esc(st.open_shifts.map(x => x.replace('-', '–')).join(', '))}${st.volunteers_now ? ' · ' + rp(st.volunteers_now, 'voluntar', 'voluntari') : ''}</span>` : '<span class="st-off">fără tură deschisă</span>'}</div>
+      <div class="st-kg">${esc(NF.format(Math.round(st.today_kg * 10) / 10))}<small>kg azi</small></div>
+      <div class="muted">${rp(st.today_bags, 'sacoșă', 'sacoșe')}${st.last60_kg ? ' · ' + esc(kgFmt(st.last60_kg)) + ' în ultima oră' : ''}</div>
+      ${m ? `<div class="st-cmp">Ieri (${esc(dmy(M.date))}) până la ${esc(M.until)}: <b>${esc(kgFmt(m.kg_to_now))}</b> · ${m.bags_to_now} sac. ${deltaHtml(st.today_kg, m.kg_to_now)}<br><span class="muted">toată ziua de ieri: ${esc(kgFmt(m.kg_day))} · ${m.bags_day} sac.</span></div>` : ''}
+      ${rows.length ? `<table class="st-sh"><tr><th>Tura</th><th>Azi</th>${m ? `<th>${esc(dmy(M.date))}</th><th></th>` : '<th>Sacoșe</th>'}</tr>
+        ${rows.map(x => `<tr class="${x.open ? 'now' : ''}"><td>${esc(x.label.replace('-', '–'))}${x.open ? ' ●' : ''}</td><td>${esc(kgFmt(x.kg))}</td>${m ? `<td>${esc(kgFmt(x.prev_kg))}</td><td>${deltaHtml(x.kg, x.prev_kg)}</td>` : `<td>${x.bags}</td>`}</tr>`).join('')}</table>` : ''}
+      <p class="muted" style="margin:8px 0 0;font-size:13px">Total la magazin în colectă: ${esc(kgFmt(st.total_kg))} · ${rp(st.total_bags, 'sacoșă', 'sacoșe')}</p>
+    </div>`;
+  }).join('');
 }
 const pad = n => String(n).padStart(2, '0');
 // acord numeral în română: 1 sacoșă · 2 sacoșe · 20 de sacoșe
